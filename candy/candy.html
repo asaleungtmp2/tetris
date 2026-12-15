@@ -392,8 +392,8 @@
 
 <script>
 /* ================= PWA 動態圖示與 Manifest ================= */
-(function initPWA() {
   /*
+(function initPWA() {  
   const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ff9ec4"/><stop offset="50%" stop-color="#ff2a6d"/><stop offset="100%" stop-color="#7a002b"/></radialGradient></defs><rect width="512" height="512" rx="115" fill="#241342"/><circle cx="256" cy="256" r="175" fill="url(#g)"/><ellipse cx="200" cy="180" rx="58" ry="32" transform="rotate(-30 200 180)" fill="rgba(255,255,255,0.5)"/></svg>`;
   const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
   document.getElementById('apple-icon').href = iconUrl;
@@ -407,11 +407,19 @@
     icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
   };
   document.getElementById('pwa-manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifestObj));
-  */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 })();
+*/
+		// === 註冊 Service Worker ===
+		if ('serviceWorker' in navigator) {
+			window.addEventListener('load', () => {
+				navigator.serviceWorker.register('sw.js')
+					.then(reg => console.log('SW registered!', reg))
+					.catch(err => console.log('SW registration failed:', err));
+			});
+		}	
 
 function downloadFile(filename, content, type) {
   const a = document.createElement('a');
