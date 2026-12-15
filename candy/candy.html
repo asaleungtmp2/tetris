@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Candy Crush Seed">
+<meta name="theme-color" content="#1e1035">
+<title>Candy Crush Seed Deluxe PWA</title>
+<link id="pwa-manifest" rel="manifest">
+<link id="apple-icon" rel="apple-touch-icon">
+<style>
+  :root {
+    --bg1: #190d2e;
+    --bg2: #351961;
+    --panel: rgba(255, 255, 255, 0.12);
+    --panel-border: rgba(255, 255, 255, 0.24);
+    --accent: #ff3e81;
+    --gold: #ffd43b;
+    --text: #ffffff;
+    --muted: #d5c6ec;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 15%, var(--bg2), var(--bg1) 80%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    touch-action: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 500px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 6px) + 6px) 10px calc(env(safe-area-inset-bottom, 8px) + 8px);
+    gap: 6px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .btn-pill {
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08));
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    transition: transform 0.1s;
+  }
+  .btn-pill:active { transform: scale(0.93); }
+  .btn-primary {
+    background: linear-gradient(180deg, #ff6699, #e61e63);
+    border: 1px solid #ff9ec0;
+    box-shadow: 0 3px 12px rgba(255, 42, 109, 0.45);
+  }
+  .hud-card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.07));
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 7px 10px;
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    align-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+  }
+  .hud-box { text-align: center; }
+  .hud-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .hud-val {
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1.15;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .hud-sub { font-size: 11px; color: var(--gold); font-weight: 800; }
+  .steps-warn { color: #ff8c66 !important; }
+  .progress-wrap {
+    width: 100%;
+    height: 9px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 99px;
+    margin-top: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff922b, #ffd43b, #51cf66);
+    border-radius: 99px;
+    transition: width 0.25s ease;
+    box-shadow: 0 0 8px rgba(255, 212, 59, 0.7);
+  }
+  .booster-banner {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff3bf;
+    background: linear-gradient(90deg, rgba(255,212,59,0.08), rgba(255,212,59,0.22), rgba(255,212,59,0.08));
+    border: 1px solid rgba(255, 212, 59, 0.35);
+    border-radius: 12px;
+    padding: 4px 8px;
+    flex-shrink: 0;
+    min-height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .board-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    position: relative;
+  }
+  canvas {
+    border-radius: 20px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(255,255,255,0.12);
+    background: linear-gradient(180deg, rgba(22, 11, 44, 0.78), rgba(12, 6, 26, 0.88));
+    border: 2.5px solid rgba(255, 255, 255, 0.26);
+  }
+  .boosters-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .booster-btn {
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.07));
+    border: 1.5px solid var(--panel-border);
+    border-radius: 15px;
+    padding: 6px 2px;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: all 0.15s;
+  }
+  .booster-btn.active {
+    background: linear-gradient(180deg, rgba(255, 212, 59, 0.42), rgba(255, 146, 43, 0.25));
+    border-color: var(--gold);
+    transform: translateY(-4px);
+    box-shadow: 0 6px 16px rgba(255, 212, 59, 0.45);
+  }
+  .booster-icon { font-size: 21px; line-height: 1.1; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
+  .booster-name { font-size: 10px; font-weight: 800; margin-top: 2px; color: #fff; }
+  .booster-badge {
+    position: absolute;
+    top: -5px;
+    right: -4px;
+    background: linear-gradient(135deg, #ff5e98, #d61c59);
+    border: 1px solid #fff;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 99px;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 5, 22, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: linear-gradient(180deg, #2d1752, #1d0e38);
+    border: 1.5px solid rgba(255,255,255,0.26);
+    border-radius: 24px;
+    width: 100%;
+    max-width: 400px;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-size: 19px;
+    font-weight: 900;
+    text-align: center;
+    margin-bottom: 12px;
+    color: var(--gold);
+    text-shadow: 0 2px 8px rgba(255,212,59,0.4);
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .lvl-cell {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 13px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .lvl-cell.locked { opacity: 0.35; pointer-events: none; }
+  .lvl-cell.current { border-color: var(--gold); background: rgba(255, 212, 59, 0.22); }
+  .lvl-num { font-size: 15px; font-weight: 900; }
+  .lvl-stars { font-size: 11px; margin-top: 2px; min-height: 14px; }
+  .row-flex { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  input[type="number"], textarea, select {
+    background: rgba(0,0,0,0.38);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    border-radius: 11px;
+    padding: 7px 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .stars-big { font-size: 40px; text-align: center; margin: 10px 0; letter-spacing: 6px; filter: drop-shadow(0 4px 10px rgba(255,212,59,0.5)); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top-bar">
+    <button class="btn-pill" onclick="openLevelsModal()">🗺️ 關卡 <span id="topLvlTxt">1</span></button>
+    <button class="btn-pill" onclick="openSeedModal()">🌱 Seed/存檔</button>
+    <button class="btn-pill" onclick="openPwaModal()">📲 PWA</button>
+    <button class="btn-pill" id="soundBtn" onclick="toggleSound()">🔊</button>
+  </div>
+
+  <div class="hud-card">
+    <div class="hud-box">
+      <div class="hud-label">剩餘步數</div>
+      <div class="hud-val" id="stepsVal">20</div>
+      <div class="hud-sub" id="stepStatus">⭐ 限步大星</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">目標: <span id="targetVal">1500</span></div>
+      <div class="hud-val" id="scoreVal">0</div>
+      <div class="progress-wrap"><div class="progress-fill" id="progFill"></div></div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">剩餘冰層</div>
+      <div class="hud-val" id="iceVal">0</div>
+      <div class="hud-sub" id="styleVal">標準方陣</div>
+    </div>
+  </div>
+
+  <div class="booster-banner" id="bannerTxt">2×2正方形=🐟果凍魚｜條紋+包裝=💥雙三行大爆炸</div>
+
+  <div class="board-wrap" id="boardWrap">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div class="boosters-bar">
+    <button class="booster-btn" id="b-hammer" onclick="selectBooster('hammer')">
+      <span class="booster-badge" id="cnt-hammer">5</span>
+      <span class="booster-icon">🍭</span>
+      <span class="booster-name">棒棒糖錘</span>
+    </button>
+    <button class="booster-btn" id="b-switch" onclick="selectBooster('switch')">
+      <span class="booster-badge" id="cnt-switch">5</span>
+      <span class="booster-icon">🖐️</span>
+      <span class="booster-name">自由交換</span>
+    </button>
+    <button class="booster-btn" id="b-bomb" onclick="selectBooster('bomb')">
+      <span class="booster-badge" id="cnt-bomb">5</span>
+      <span class="booster-icon">💣</span>
+      <span class="booster-name">範圍炸彈</span>
+    </button>
+    <button class="booster-btn" id="b-brush" onclick="selectBooster('brush')">
+      <span class="booster-badge" id="cnt-brush">5</span>
+      <span class="booster-icon">🎨</span>
+      <span class="booster-name">彩色刷子</span>
+    </button>
+    <button class="booster-btn" id="b-shuffle" onclick="useShuffleBooster()">
+      <span class="booster-badge" id="cnt-shuffle">5</span>
+      <span class="booster-icon">🔀</span>
+      <span class="booster-name">免費洗牌</span>
+    </button>
+  </div>
+</div>
+
+<!-- 過關結算視窗 -->
+<div class="modal-backdrop" id="winModal">
+  <div class="modal-box" style="text-align:center;">
+    <div class="modal-title" id="winTitle">🎉 關卡完成！</div>
+    <div class="stars-big" id="winStars">⭐⭐⭐</div>
+    <p id="winDesc" style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;"></p>
+    <div class="row-flex">
+      <button class="btn-pill" onclick="replayLevel()">🔄 重玩刷大星</button>
+      <button class="btn-pill btn-primary" onclick="nextLevel()">➡️ 下一關</button>
+    </div>
+  </div>
+</div>
+
+<!-- 無限選關視窗 -->
+<div class="modal-backdrop" id="levelsModal">
+  <div class="modal-box">
+    <div class="modal-title">🗺️ 無限關卡選擇</div>
+    <div class="row-flex" style="margin-top:0;">
+      <button class="btn-pill" onclick="changePage(-1)">◀ 上一頁</button>
+      <span id="pageLabel" style="font-size:13px;font-weight:800;">第 1 - 12 關</span>
+      <button class="btn-pill" onclick="changePage(1)">下一頁 ▶</button>
+    </div>
+    <div class="level-grid" id="levelGrid"></div>
+    <div class="row-flex">
+      <input type="number" id="jumpInput" placeholder="輸入關卡編號跳關..." min="1" style="width:62%;">
+      <button class="btn-pill btn-primary" onclick="jumpToLevel()">前往</button>
+    </div>
+    <div class="row-flex">
+      <button class="btn-pill" onclick="replayLevel();closeModals();">🔄 重玩本關</button>
+      <button class="btn-pill" onclick="refillBoosters()">✨ 補滿5大道具</button>
+      <button class="btn-pill" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Seed 與存檔視窗 -->
+<div class="modal-backdrop" id="seedModal">
+  <div class="modal-box">
+    <div class="modal-title">🌱 Seed + Style 存檔系統</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+      本關 Seed：<b id="curSeedShow" style="color:#fff;"></b> ｜ Style：<b id="curStyleShow" style="color:#fff;"></b>
+    </p>
+    <div class="row-flex" style="margin-bottom:10px;">
+      <input type="number" id="customSeedInput" placeholder="自訂 Seed" style="width:43%;">
+      <select id="customStyleSelect" style="width:35%;">
+        <option value="0">0:標準方陣</option>
+        <option value="1">1:鑽石菱形</option>
+        <option value="2">2:神聖十字</option>
+        <option value="3">3:雙子星島</option>
+        <option value="4">4:蜂巢鏤空</option>
+        <option value="5">5:城堡要塞</option>
+      </select>
+      <button class="btn-pill btn-primary" onclick="applyCustomSeed()">載入</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">極簡存檔 JSON（僅儲存 Seed + Style + 大星）：</div>
+    <textarea id="saveJsonBox" rows="5"></textarea>
+    <div class="row-flex">
+      <button class="btn-pill" onclick="copySaveJson()">📋 複製存檔</button>
+      <button class="btn-pill btn-primary" onclick="importSaveJson()">📥 匯入存檔</button>
+      <button class="btn-pill" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- PWA 安裝視窗 -->
+<div class="modal-backdrop" id="pwaModal">
+  <div class="modal-box">
+    <div class="modal-title">📲 安裝成手機 App (PWA)</div>
+    <p style="font-size:12px;line-height:1.65;color:#efe7fc;margin-bottom:10px;">
+      • <b>iPhone (Safari)</b>：點底部「分享」圖示 → 選擇<b>「加入主畫面」</b>。<br>
+      • <b>Android (Chrome)</b>：點右上角選單 → 選擇<b>「安裝應用程式」</b>。<br>
+      • 若要架設離線網頁，可下載以下標準 PWA 檔案放於同一目錄：
+    </p>
+    <div class="row-flex">
+      <button class="btn-pill btn-primary" onclick="downloadManifest()">⬇️ manifest.json</button>
+      <button class="btn-pill btn-primary" onclick="downloadSW()">⬇️ sw.js</button>
+      <button class="btn-pill" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= PWA 動態圖示與 Manifest ================= */
+(function initPWA() {
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ff9ec4"/><stop offset="50%" stop-color="#ff2a6d"/><stop offset="100%" stop-color="#7a002b"/></radialGradient></defs><rect width="512" height="512" rx="115" fill="#241342"/><circle cx="256" cy="256" r="175" fill="url(#g)"/><ellipse cx="200" cy="180" rx="58" ry="32" transform="rotate(-30 200 180)" fill="rgba(255,255,255,0.5)"/></svg>`;
+  const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+  document.getElementById('apple-icon').href = iconUrl;
+  const manifestObj = {
+    name: "Candy Crush Seed Deluxe",
+    short_name: "CandySeed",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#190d2e",
+    theme_color: "#241342",
+    icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+  };
+  document.getElementById('pwa-manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifestObj));
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+
+function downloadFile(filename, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = filename;
+  a.click();
+}
+function downloadManifest() {
+  const m = { name: "Candy Crush Seed Deluxe", short_name: "CandySeed", start_url: "./index.html", display: "standalone", background_color: "#190d2e", theme_color: "#241342" };
+  downloadFile('manifest.json', JSON.stringify(m, null, 2), 'application/json');
+}
+function downloadSW() {
+  const sw = `const CACHE='candy-deluxe-v2';self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./bgm.mp3','./win.mp3'])));});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+  downloadFile('sw.js', sw, 'application/javascript');
+}
+
+/* ================= Web Audio 合成音效 ================= */
+let audioCtx = null, soundOn = true;
+// 載入同資料夾嘅 bgm.mp3 同 win.mp3
+const bgmAudio = new Audio('./bgm.mp3');
+bgmAudio.loop = true;     // BGM 無限循環
+bgmAudio.volume = 0.45;   // BGM 音量 (0.0 ~ 1.0，調細少少唔會遮住消除音效)
+
+const winAudio = new Audio('./win.mp3');
+winAudio.volume = 0.85;   // 過關音效音量
+
+// 手機必須等玩家第一次掂螢幕先可以啟動 BGM
+let bgmStarted = false;
+window.addEventListener('pointerdown', () => {
+  if (!bgmStarted && soundOn) {
+    bgmAudio.play().then(() => { bgmStarted = true; }).catch(() => {});
+  }
+}, { passive: true });
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) {
+    bgmAudio.play().then(() => { bgmStarted = true; }).catch(() => {});
+  } else {
+    bgmAudio.pause();
+    winAudio.pause();
+  }
+}
+
+function playTone(freq, type = 'sine', dur = 0.13, vol = 0.12, delay = 0) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch (e) {}
+}
+function playComboSound(combo, isMega = false) {
+  const base = 330 * Math.pow(1.08, Math.min(combo, 12));
+  playTone(base, 'triangle', 0.16, 0.14, 0);
+  playTone(base * 1.25, 'sine', 0.22, 0.12, 0.05);
+  if (isMega) {
+    playTone(130, 'sawtooth', 0.5, 0.22, 0);
+    playTone(base * 1.5, 'square', 0.35, 0.14, 0.08);
+  }
+}
+
+/* ================= 確定性 PRNG 與 6 種地圖 Style ================= */
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const STYLES = [
+  { name: "標準方陣", bg1: "#190d2e", bg2: "#351961", mask: (r, c) => true },
+  { name: "鑽石菱形", bg1: "#0d2238", bg2: "#1d4a75", mask: (r, c) => Math.abs(r - 3.5) + Math.abs(c - 3.5) <= 5.2 },
+  { name: "神聖十字", bg1: "#2e102c", bg2: "#5e1d58", mask: (r, c) => (r >= 2 && r <= 5) || (c >= 2 && c <= 5) },
+  { name: "雙子星島", bg1: "#0e2925", bg2: "#1c574e", mask: (r, c) => !((r === 3 || r === 4) && (c === 3 || c === 4)) && !(r === 0 && c === 7) && !(r === 7 && c === 0) },
+  { name: "蜂巢鏤空", bg1: "#2b1b0c", bg2: "#5e3a16", mask: (r, c) => !((r === 2 || r === 5) && (c === 2 || c === 5)) },
+  { name: "城堡要塞", bg1: "#1c133b", bg2: "#3d297a", mask: (r, c) => !(r === 0 && (c === 0 || c === 7)) && !(r === 7 && (c === 0 || c === 7)) && !(r === 3 && c === 4) }
+];
+
+/* ================= 極簡存檔系統 (僅存 Seed + Style + Stars) ================= */
+const SAVE_KEY = 'candy_seed_deluxe_save_v1';
+let saveData = {
+  currentLevel: 1,
+  unlockedLevel: 1,
+  levels: {}
+};
+let boosters = { hammer: 5, switch: 5, bomb: 5, brush: 5, shuffle: 5 };
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.levels) saveData = parsed;
+    }
+  } catch (e) {}
+}
+function persistSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+}
+function ensureLevelMeta(lvl) {
+  if (!saveData.levels[lvl]) {
+    const seed = (lvl * 2654435761 + 1013904223) >>> 0;
+    const style = (lvl - 1) % STYLES.length;
+    saveData.levels[lvl] = { seed, style, stars: 0 };
+    persistSave();
+  }
+  return saveData.levels[lvl];
+}
+
+/* ================= 遊戲核心資料與色彩設定 ================= */
+const ROWS = 8, COLS = 8;
+const CANDY_COLORS = [
+  { main: '#ff2a5f', light: '#ffa3ba', dark: '#940024', rim: '#ff7597', shape: 'bean' },    // 紅豆糖
+  { main: '#ff8c00', light: '#ffd480', dark: '#9c4b00', rim: '#ffb84d', shape: 'oval' },    // 橙寶石
+  { main: '#ffd000', light: '#fff6a6', dark: '#9e7c00', rim: '#ffe666', shape: 'drop' },    // 黃檸檬
+  { main: '#1ed760', light: '#a3ffbe', dark: '#08752e', rim: '#69f098', shape: 'pillow' },  // 綠軟糖
+  { main: '#1ca3ff', light: '#a8e0ff', dark: '#005599', rim: '#6bc4ff', shape: 'diamond' }, // 藍鑽糖
+  { main: '#b84dff', light: '#eabfff', dark: '#5a0e96', rim: '#d28aff', shape: 'hex' }      // 紫水晶
+];
+
+let grid = [];
+let rng = Math.random;
+let levelNum = 1, levelSeed = 0, levelStyle = 0;
+let score = 0, targetScore = 1500, stepsLeft = 20, maxSteps = 20;
+let isBusy = false, levelCompleted = false;
+let activeBooster = null;
+let selectedCell = null, dragStart = null;
+let comboCount = 0;
+
+let particles = [];
+let beams = [];
+let floatingTexts = [];
+let fishes = [];
+let shakeTime = 0;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let cellSize = 44, dpr = 1;
+
+function resizeCanvas() {
+  const wrap = document.getElementById('boardWrap');
+  const size = Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight) - 4);
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  cellSize = size / COLS;
+}
+window.addEventListener('resize', resizeCanvas);
+
+/* ================= 初始化關卡 ================= */
+function startLevel(lvl, overrideSeed = null, overrideStyle = null) {
+  levelNum = Math.max(1, lvl);
+  saveData.currentLevel = levelNum;
+  const meta = ensureLevelMeta(levelNum);
+  if (overrideSeed !== null) meta.seed = overrideSeed >>> 0;
+  if (overrideStyle !== null) meta.style = overrideStyle % STYLES.length;
+  persistSave();
+
+  levelSeed = meta.seed;
+  levelStyle = meta.style;
+  rng = mulberry32(levelSeed);
+
+  const st = STYLES[levelStyle];
+  document.documentElement.style.setProperty('--bg1', st.bg1);
+  document.documentElement.style.setProperty('--bg2', st.bg2);
+
+  maxSteps = Math.max(15, 24 - Math.floor(levelNum / 8));
+  stepsLeft = maxSteps;
+  targetScore = 1200 + (levelNum - 1) * 450;
+  score = 0;
+  levelCompleted = false;
+  isBusy = false;
+  activeBooster = null;
+  selectedCell = null;
+  particles = []; beams = []; floatingTexts = []; fishes = [];
+
+  grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  const iceChance = Math.min(0.45, 0.12 + levelNum * 0.015);
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!st.mask(r, c)) {
+        grid[r][c] = { active: false };
+        continue;
+      }
+      let color;
+      do {
+        color = Math.floor(rng() * CANDY_COLORS.length);
+      } while (
+        (c >= 2 && grid[r][c-1].active && grid[r][c-2].active && grid[r][c-1].color === color && grid[r][c-2].color === color) ||
+        (r >= 2 && grid[r-1][c].active && grid[r-2][c].active && grid[r-1][c].color === color && grid[r-2][c].color === color)
+      );
+      const hasIce = (levelNum >= 2 && rng() < iceChance) ? 1 : 0;
+      grid[r][c] = {
+        active: true, color, special: 'none', ice: hasIce,
+        x: c, y: r, scaleX: 1, scaleY: 1, phase: rng() * Math.PI * 2
+      };
+    }
+  }
+  if (!hasPossibleMove()) shuffleBoard(false);
+  updateBoosterUI();
+  updateHUD();
+  setBanner('2×2正方形=🐟果凍魚｜條紋+包裝=💥雙三行大爆炸');
+}
+
+function countIce() {
+  let cnt = 0;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (grid[r][c].active && grid[r][c].ice > 0) cnt++;
+  return cnt;
+}
+
+function updateHUD() {
+  document.getElementById('topLvlTxt').textContent = levelNum;
+  const sEl = document.getElementById('stepsVal');
+  sEl.textContent = stepsLeft;
+  if (stepsLeft > 0) {
+    sEl.classList.remove('steps-warn');
+    document.getElementById('stepStatus').textContent = '⭐ 限步大星';
+  } else {
+    sEl.classList.add('steps-warn');
+    document.getElementById('stepStatus').textContent = '已超步(過關無星)';
+  }
+  document.getElementById('targetVal').textContent = targetScore;
+  document.getElementById('scoreVal').textContent = score;
+  document.getElementById('iceVal').textContent = countIce();
+  document.getElementById('styleVal').textContent = STYLES[levelStyle].name;
+  document.getElementById('progFill').style.width = Math.min(100, (score / targetScore) * 100) + '%';
+}
+
+function setBanner(msg) {
+  document.getElementById('bannerTxt').textContent = msg;
+}
+
+/* ================= 局外 5 大道具 ================= */
+function updateBoosterUI() {
+  ['hammer', 'switch', 'bomb', 'brush', 'shuffle'].forEach(k => {
+    document.getElementById('cnt-' + k).textContent = boosters[k];
+    const btn = document.getElementById('b-' + k);
+    if (btn) btn.classList.toggle('active', activeBooster === k);
+  });
+}
+function refillBoosters() {
+  boosters = { hammer: 5, switch: 5, bomb: 5, brush: 5, shuffle: 5 };
+  updateBoosterUI();
+  playTone(660, 'sine', 0.2, 0.15);
+  setBanner('✨ 5 大道具已全部補滿！');
+}
+function selectBooster(type) {
+  if (isBusy) return;
+  if (boosters[type] <= 0) {
+    setBanner('道具數量不足！可在「關卡」選單免費補滿');
+    return;
+  }
+  if (activeBooster === type) {
+    activeBooster = null;
+    selectedCell = null;
+    setBanner('已取消道具選擇');
+  } else {
+    activeBooster = type;
+    selectedCell = null;
+    const hints = {
+      hammer: '🍭 點擊任意一顆糖果直接敲碎（不扣步數）',
+      switch: '🖐️ 選擇相鄰兩顆糖果強制交換（不扣步數）',
+      bomb: '💣 點擊任意位置引爆 3×3 範圍（不扣步數）',
+      brush: '🎨 點擊任意糖果變成「彩色炸彈」（不扣步數）'
+    };
+    setBanner(hints[type]);
+  }
+  updateBoosterUI();
+}
+function useShuffleBooster() {
+  if (isBusy) return;
+  if (boosters.shuffle <= 0) {
+    setBanner('洗牌道具不足！可在「關卡」選單免費補滿');
+    return;
+  }
+  boosters.shuffle--;
+  activeBooster = null;
+  updateBoosterUI();
+  shuffleBoard(true);
+  playTone(520, 'triangle', 0.25, 0.15);
+  setBanner('🔀 已免費重新洗牌！');
+}
+
+/* ================= 觸控與滑鼠輸入 ================= */
+function getCellFromEvent(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const c = Math.floor((clientX - rect.left) / (rect.width / COLS));
+  const r = Math.floor((clientY - rect.top) / (rect.height / ROWS));
+  if (r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c].active) return { r, c, x: clientX, y: clientY };
+  return null;
+}
+
+canvas.addEventListener('pointerdown', async (e) => {
+  if (isBusy || levelCompleted) return;
+  const cell = getCellFromEvent(e);
+  if (!cell) return;
+
+  if (activeBooster === 'hammer') {
+    boosters.hammer--; activeBooster = null; updateBoosterUI();
+    isBusy = true;
+    await triggerCell(cell.r, cell.c, true);
+    await settleAndCascade();
+    isBusy = false;
+    checkWinCondition();
+    return;
+  }
+  if (activeBooster === 'bomb') {
+    boosters.bomb--; activeBooster = null; updateBoosterUI();
+    isBusy = true;
+    shakeTime = 14;
+    addShockwave(cell.c, cell.r, 1.8, '#ff981a');
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++)
+        await triggerCell(cell.r + dr, cell.c + dc, true);
+    await settleAndCascade();
+    isBusy = false;
+    checkWinCondition();
+    return;
+  }
+  if (activeBooster === 'brush') {
+    boosters.brush--; activeBooster = null; updateBoosterUI();
+    grid[cell.r][cell.c].special = 'color';
+    grid[cell.r][cell.c].scaleX = 1.35; grid[cell.r][cell.c].scaleY = 1.35;
+    spawnParticles(cell.c, cell.r, '#ffffff', 20);
+    playTone(740, 'sine', 0.25, 0.15);
+    setBanner('🎨 已變成彩色炸彈！');
+    return;
+  }
+
+  if (selectedCell) {
+    const dist = Math.abs(selectedCell.r - cell.r) + Math.abs(selectedCell.c - cell.c);
+    if (dist === 1) {
+      const prev = selectedCell;
+      selectedCell = null;
+      await attemptSwap(prev, cell);
+      return;
+    }
+  }
+  selectedCell = { r: cell.r, c: cell.c };
+  dragStart = { r: cell.r, c: cell.c, x: e.clientX, y: e.clientY };
+});
+
+canvas.addEventListener('pointermove', async (e) => {
+  if (!dragStart || isBusy || levelCompleted) return;
+  const dx = e.clientX - dragStart.x;
+  const dy = e.clientY - dragStart.y;
+  const threshold = cellSize * 0.4;
+  if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+    let tr = dragStart.r, tc = dragStart.c;
+    if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1;
+    else tr += dy > 0 ? 1 : -1;
+    const from = { r: dragStart.r, c: dragStart.c };
+    dragStart = null;
+    selectedCell = null;
+    if (tr >= 0 && tr < ROWS && tc >= 0 && tc < COLS && grid[tr][tc].active) {
+      await attemptSwap(from, { r: tr, c: tc });
+    }
+  }
+});
+window.addEventListener('pointerup', () => { dragStart = null; });
+
+/* ================= 交換與特殊組合技 ================= */
+function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
+
+async function animateSwap(a, b) {
+  const cellA = grid[a.r][a.c], cellB = grid[b.r][b.c];
+  const steps = 8;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    cellA.x = a.c + (b.c - a.c) * ease;
+    cellA.y = a.r + (b.r - a.r) * ease;
+    cellB.x = b.c + (a.c - b.c) * ease;
+    cellB.y = b.r + (a.r - b.r) * ease;
+    await sleep(16);
+  }
+  grid[a.r][a.c] = cellB;
+  grid[b.r][b.c] = cellA;
+  cellA.x = b.c; cellA.y = b.r;
+  cellB.x = a.c; cellB.y = a.r;
+}
+
+async function attemptSwap(a, b) {
+  isBusy = true;
+  comboCount = 0;
+  const isFreeSwitch = (activeBooster === 'switch');
+
+  await animateSwap(a, b);
+  const c1 = grid[a.r][a.c], c2 = grid[b.r][b.c];
+
+  const comboHandled = await checkSpecialSwapCombo(a, b, c1, c2);
+  if (comboHandled) {
+    if (isFreeSwitch) { boosters.switch--; activeBooster = null; updateBoosterUI(); }
+    else if (stepsLeft > 0) stepsLeft--;
+    updateHUD();
+    await settleAndCascade();
+    isBusy = false;
+    checkWinCondition();
+    return;
+  }
+
+  const matchData = findAllMatches();
+  if (matchData.groups.length > 0 || isFreeSwitch) {
+    if (isFreeSwitch) {
+      boosters.switch--; activeBooster = null; updateBoosterUI();
+      setBanner('🖐️ 自由交換成功！');
+    } else if (stepsLeft > 0) {
+      stepsLeft--;
+    }
+    updateHUD();
+    if (matchData.groups.length > 0) {
+      await processMatches(matchData, [a, b]);
+      await settleAndCascade();
+    }
+    isBusy = false;
+    checkWinCondition();
+  } else {
+    playTone(180, 'sawtooth', 0.14, 0.1);
+    await animateSwap(a, b);
+    isBusy = false;
+  }
+}
+
+async function checkSpecialSwapCombo(a, b, c1, c2) {
+  const s1 = c1.special, s2 = c2.special;
+  if (s1 === 'none' && s2 === 'none') return false;
+
+  // 1. 雙彩色炸彈：全屏超級核爆
+  if (s1 === 'color' && s2 === 'color') {
+    shakeTime = 26;
+    playComboSound(10, true);
+    addFloatingText(b.c, b.r, '🌈 全屏超級核爆!', '#ffd43b');
+    c1.special = 'none'; c2.special = 'none';
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        if (grid[r][c].active) await triggerCell(r, c, true);
+    return true;
+  }
+
+  // 2. 彩色炸彈 + 任意糖果（包含變成整群果凍魚！）
+  if (s1 === 'color' || s2 === 'color') {
+    const colorBombPos = (s1 === 'color') ? a : b;
+    const otherCell = (s1 === 'color') ? c2 : c1;
+    const targetColor = otherCell.color;
+    const copySpecial = otherCell.special;
+
+    grid[colorBombPos.r][colorBombPos.c].special = 'none';
+    await triggerCell(colorBombPos.r, colorBombPos.c, true);
+    shakeTime = 16;
+    playComboSound(7, true);
+    if (copySpecial === 'fish') addFloatingText(b.c, b.r, '🐟 全場果凍魚大軍出動!', '#69f0ff');
+
+    const targets = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c].active && grid[r][c].color === targetColor) {
+          if (copySpecial !== 'none') {
+            grid[r][c].special = (copySpecial === 'h' || copySpecial === 'v') ? (rng() < 0.5 ? 'h' : 'v') : copySpecial;
+          }
+          targets.push({ r, c });
+        }
+      }
+    }
+    for (const t of targets) {
+      beams.push({ x1: colorBombPos.c, y1: colorBombPos.r, x2: t.c, y2: t.r, color: CANDY_COLORS[targetColor].main, life: 18, width: 4 });
+    }
+    await sleep(160);
+    for (const t of targets) await triggerCell(t.r, t.c, true);
+    return true;
+  }
+
+  if (s1 === 'none' || s2 === 'none') return false;
+
+  const isStripe1 = (s1 === 'h' || s1 === 'v');
+  const isStripe2 = (s2 === 'h' || s2 === 'v');
+
+  // 3. 條紋 + 包裝糖果 = 雙三行超級大爆炸（3整行 + 3整列！）
+  if ((isStripe1 && s2 === 'wrap') || (s1 === 'wrap' && isStripe2)) {
+    c1.special = 'none'; c2.special = 'none';
+    shakeTime = 25;
+    playComboSound(9, true);
+    addFloatingText(b.c, b.r, '💥 雙三行超級大爆炸!!', '#ffd43b');
+
+    for (let offset = -1; offset <= 1; offset++) {
+      const rr = b.r + offset;
+      const cc = b.c + offset;
+      if (rr >= 0 && rr < ROWS) {
+        beams.push({ x1: -0.5, y1: rr, x2: COLS - 0.5, y2: rr, color: '#ffd43b', life: 24, width: cellSize * 0.78 });
+        for (let c = 0; c < COLS; c++) await triggerCell(rr, c, true);
+      }
+      if (cc >= 0 && cc < COLS) {
+        beams.push({ x1: cc, y1: -0.5, x2: cc, y2: ROWS - 0.5, color: '#ff5e98', life: 24, width: cellSize * 0.78 });
+        for (let r = 0; r < ROWS; r++) await triggerCell(r, cc, true);
+      }
+    }
+    return true;
+  }
+
+  // 4. 條紋 + 條紋 = 十字激光炮
+  if (isStripe1 && isStripe2) {
+    c1.special = 'none'; c2.special = 'none';
+    shakeTime = 16;
+    playComboSound(6, true);
+    beams.push({ x1: -0.5, y1: b.r, x2: COLS - 0.5, y2: b.r, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
+    beams.push({ x1: b.c, y1: -0.5, x2: b.c, y2: ROWS - 0.5, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
+    for (let c = 0; c < COLS; c++) await triggerCell(b.r, c, true);
+    for (let r = 0; r < ROWS; r++) await triggerCell(r, b.c, true);
+    return true;
+  }
+
+  // 5. 包裝 + 包裝 = 超巨型 5x5 震盪波
+  if (s1 === 'wrap' && s2 === 'wrap') {
+    c1.special = 'none'; c2.special = 'none';
+    shakeTime = 20;
+    playComboSound(8, true);
+    addShockwave(b.c, b.r, 2.8, '#ff981a');
+    for (let dr = -2; dr <= 2; dr++)
+      for (let dc = -2; dc <= 2; dc++)
+        await triggerCell(b.r + dr, b.c + dc, true);
+    return true;
+  }
+
+  // 6. 果凍魚 + 任意特殊糖果 = 放出 3 隻強化果凍魚轟炸！
+  if (s1 === 'fish' || s2 === 'fish') {
+    const extraSpecial = (s1 === 'fish') ? s2 : s1;
+    c1.special = 'none'; c2.special = 'none';
+    addFloatingText(b.c, b.r, '🐟 三魚齊發!', '#69f0ff');
+    await triggerCell(a.r, a.c, true);
+    await triggerCell(b.r, b.c, true);
+    for (let i = 0; i < 3; i++) {
+      launchJellyFish(b.c, b.r, c2.color, extraSpecial === 'fish' ? 'none' : extraSpecial);
+    }
+    return true;
+  }
+
+  return false;
+}
+
+/* ================= 消除判定（確保 2x2 正方形穩定生成果凍魚） ================= */
+function findAllMatches() {
+  const horiz = [], vert = [], squares = [];
+
+  for (let r = 0; r < ROWS; r++) {
+    let c = 0;
+    while (c < COLS) {
+      if (!grid[r][c].active || grid[r][c].special === 'color') { c++; continue; }
+      const col = grid[r][c].color;
+      let end = c + 1;
+      while (end < COLS && grid[r][end].active && grid[r][end].special !== 'color' && grid[r][end].color === col) end++;
+      if (end - c >= 3) {
+        const cells = [];
+        for (let k = c; k < end; k++) cells.push({ r, c: k });
+        horiz.push({ color: col, cells });
+      }
+      c = end;
+    }
+  }
+
+  for (let c = 0; c < COLS; c++) {
+    let r = 0;
+    while (r < ROWS) {
+      if (!grid[r][c].active || grid[r][c].special === 'color') { r++; continue; }
+      const col = grid[r][c].color;
+      let end = r + 1;
+      while (end < ROWS && grid[end][c].active && grid[end][c].special !== 'color' && grid[end][c].color === col) end++;
+      if (end - r >= 3) {
+        const cells = [];
+        for (let k = r; k < end; k++) cells.push({ r: k, c });
+        vert.push({ color: col, cells });
+      }
+      r = end;
+    }
+  }
+
+  for (let r = 0; r < ROWS - 1; r++) {
+    for (let c = 0; c < COLS - 1; c++) {
+      const a = grid[r][c], b = grid[r][c+1], d = grid[r+1][c], e = grid[r+1][c+1];
+      if (a.active && b.active && d.active && e.active && a.special !== 'color') {
+        if (a.color === b.color && a.color === d.color && a.color === e.color) {
+          squares.push({
+            color: a.color,
+            cells: [{ r, c }, { r, c: c+1 }, { r: r+1, c }, { r: r+1, c: c+1 }]
+          });
+        }
+      }
+    }
+  }
+
+  const groups = [];
+  const rawList = [
+    ...horiz.map(x => ({ ...x, dir: 'h' })),
+    ...vert.map(x => ({ ...x, dir: 'v' })),
+    ...squares.map(x => ({ ...x, dir: 'sq' }))
+  ];
+
+  const used = new Array(rawList.length).fill(false);
+  for (let i = 0; i < rawList.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    const merged = {
+      color: rawList[i].color,
+      cells: [...rawList[i].cells],
+      hasH: rawList[i].dir === 'h',
+      hasV: rawList[i].dir === 'v',
+      hasSq: rawList[i].dir === 'sq',
+      maxLen: rawList[i].cells.length
+    };
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let j = 0; j < rawList.length; j++) {
+        if (used[j] || rawList[j].color !== merged.color) continue;
+        const overlap = rawList[j].cells.some(p => merged.cells.some(m => m.r === p.r && m.c === p.c));
+        if (overlap) {
+          used[j] = true;
+          changed = true;
+          if (rawList[j].dir === 'h') merged.hasH = true;
+          if (rawList[j].dir === 'v') merged.hasV = true;
+          if (rawList[j].dir === 'sq') merged.hasSq = true;
+          merged.maxLen = Math.max(merged.maxLen, rawList[j].cells.length);
+          for (const p of rawList[j].cells) {
+            if (!merged.cells.some(m => m.r === p.r && m.c === p.c)) merged.cells.push(p);
+          }
+        }
+      }
+    }
+    groups.push(merged);
+  }
+  return { groups };
+}
+
+async function processMatches(matchData, preferredCoords = []) {
+  comboCount++;
+  playComboSound(comboCount, false);
+  if (comboCount >= 3) {
+    const words = ['', '', '', '✨ 連擊好波!', '🔥 精彩絕倫!', '⚡ 勢不可擋!', '👑 神級連消!'];
+    addFloatingText(3.5, 3.5, words[Math.min(comboCount, 6)], '#ffd43b');
+  }
+
+  const spawns = [];
+  const toClear = new Map();
+
+  for (const g of matchData.groups) {
+    let spawnType = 'none';
+    if (g.maxLen >= 5) spawnType = 'color';
+    else if (g.hasH && g.hasV) spawnType = 'wrap';
+    else if (g.hasSq) spawnType = 'fish';
+    else if (g.maxLen === 4) spawnType = g.hasH ? 'v' : 'h';
+
+    let spawnPos = g.cells[0];
+    for (const pref of preferredCoords) {
+      if (g.cells.some(p => p.r === pref.r && p.c === pref.c)) { spawnPos = pref; break; }
+    }
+    if (spawnType !== 'none') {
+      spawns.push({ r: spawnPos.r, c: spawnPos.c, color: g.color, special: spawnType });
+    }
+    for (const p of g.cells) {
+      toClear.set(`${p.r},${p.c}`, p);
+    }
+  }
+
+  for (const [key, pos] of toClear.entries()) {
+    const isSpawnSpot = spawns.some(s => s.r === pos.r && s.c === pos.c);
+    if (isSpawnSpot && grid[pos.r][pos.c].special === 'none') {
+      if (grid[pos.r][pos.c].ice > 0) {
+        grid[pos.r][pos.c].ice = 0;
+        addScore(100, pos.c, pos.r);
+      }
+      continue;
+    }
+    await triggerCell(pos.r, pos.c, false);
+  }
+
+  for (const sp of spawns) {
+    const cell = grid[sp.r][sp.c];
+    if (cell && cell.active) {
+      cell.color = sp.color;
+      cell.special = sp.special;
+      cell.cleared = false;
+      cell.scaleX = 1.4;
+      cell.scaleY = 1.4;
+      spawnParticles(sp.c, sp.r, '#ffd43b', 16);
+      if (sp.special === 'fish') playTone(680, 'sine', 0.22, 0.14);
+    }
+  }
+}
+
+/* ================= 單格消除與特殊糖果連鎖引爆 ================= */
+async function triggerCell(r, c, forceClear) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+  const cell = grid[r][c];
+  if (!cell || !cell.active || cell.cleared) return;
+
+  cell.cleared = true;
+  const sp = cell.special;
+  const col = cell.color;
+  cell.special = 'none';
+
+  if (cell.ice > 0) {
+    cell.ice = 0;
+    addScore(120, c, r);
+    spawnParticles(c, r, '#a6ecff', 12);
+  }
+  addScore(60 * comboCount, c, r);
+  spawnParticles(c, r, CANDY_COLORS[col].main, 10);
+
+  if (sp === 'h') {
+    shakeTime = Math.max(shakeTime, 8);
+    playTone(580, 'sawtooth', 0.22, 0.12);
+    beams.push({ x1: -0.5, y1: r, x2: COLS - 0.5, y2: r, color: CANDY_COLORS[col].light, life: 16, width: cellSize * 0.55 });
+    for (let cc = 0; cc < COLS; cc++) await triggerCell(r, cc, true);
+  } else if (sp === 'v') {
+    shakeTime = Math.max(shakeTime, 8);
+    playTone(580, 'sawtooth', 0.22, 0.12);
+    beams.push({ x1: c, y1: -0.5, x2: c, y2: ROWS - 0.5, color: CANDY_COLORS[col].light, life: 16, width: cellSize * 0.55 });
+    for (let rr = 0; rr < ROWS; rr++) await triggerCell(rr, c, true);
+  } else if (sp === 'wrap') {
+    shakeTime = Math.max(shakeTime, 12);
+    playTone(220, 'square', 0.3, 0.16);
+    addShockwave(c, r, 1.75, CANDY_COLORS[col].main);
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++)
+        await triggerCell(r + dr, c + dc, true);
+  } else if (sp === 'fish') {
+    launchJellyFish(c, r, col, 'none');
+  } else if (sp === 'color') {
+    const randCol = Math.floor(rng() * CANDY_COLORS.length);
+    for (let rr = 0; rr < ROWS; rr++)
+      for (let cc = 0; cc < COLS; cc++)
+        if (grid[rr][cc].active && grid[rr][cc].color === randCol)
+          await triggerCell(rr, cc, true);
+  }
+}
+
+function launchJellyFish(startC, startR, color, carrySpecial = 'none') {
+  const iceTargets = [], anyTargets = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].active && !grid[r][c].cleared && !(r === startR && c === startC)) {
+        if (grid[r][c].ice > 0) iceTargets.push({ r, c });
+        else anyTargets.push({ r, c });
+      }
+    }
+  }
+  const pool = iceTargets.length > 0 ? iceTargets : anyTargets;
+  if (pool.length === 0) return;
+  const target = pool[Math.floor(rng() * pool.length)];
+  playTone(620, 'sine', 0.28, 0.14);
+  fishes.push({
+    sx: startC, sy: startR,
+    x: startC, y: startR,
+    tx: target.c, ty: target.r,
+    color, carrySpecial, progress: 0
+  });
+}
+
+/* ================= 下落補充與連鎖反應 ================= */
+async function settleAndCascade() {
+  while (true) {
+    let guard = 0;
+    while (fishes.length > 0 && guard < 120) {
+      guard++;
+      await sleep(30);
+    }
+
+    let moved = false;
+    for (let c = 0; c < COLS; c++) {
+      const activeRows = [];
+      for (let r = 0; r < ROWS; r++) {
+        if (grid[r][c].active) activeRows.push(r);
+      }
+      const survivors = [];
+      for (const r of activeRows) {
+        if (!grid[r][c].cleared) survivors.push(grid[r][c]);
+      }
+      const missing = activeRows.length - survivors.length;
+      if (missing > 0) moved = true;
+
+      for (let i = 0; i < missing; i++) {
+        survivors.unshift({
+          active: true,
+          color: Math.floor(rng() * CANDY_COLORS.length),
+          special: 'none',
+          ice: 0,
+          x: c,
+          y: -missing + i,
+          scaleX: 1,
+          scaleY: 1,
+          phase: rng() * Math.PI * 2,
+          cleared: false
+        });
+      }
+
+      for (let idx = 0; idx < activeRows.length; idx++) {
+        const targetR = activeRows[idx];
+        const existingIce = grid[targetR][c].ice || 0;
+        const item = survivors[idx];
+        item.ice = existingIce;
+        item.cleared = false;
+        grid[targetR][c] = item;
+      }
+    }
+
+    if (moved) {
+      for (let step = 0; step < 9; step++) {
+        let stillFalling = false;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cell = grid[r][c];
+            if (!cell.active) continue;
+            if (Math.abs(cell.y - r) > 0.04) {
+              cell.y += (r - cell.y) * 0.46;
+              stillFalling = true;
+            } else {
+              if (cell.y !== r) {
+                cell.scaleX = 1.18;
+                cell.scaleY = 0.84;
+              }
+              cell.y = r;
+            }
+          }
+        }
+        if (!stillFalling) break;
+        await sleep(16);
+      }
+      for (let r = 0; r < ROWS; r++)
+        for (let c = 0; c < COLS; c++)
+          if (grid[r][c].active) { grid[r][c].x = c; grid[r][c].y = r; }
+    }
+
+    updateHUD();
+    const nextMatches = findAllMatches();
+    if (nextMatches.groups.length > 0) {
+      await sleep(80);
+      await processMatches(nextMatches);
+    } else {
+      break;
+    }
+  }
+
+  if (!hasPossibleMove()) {
+    setBanner('🔄 無可消除步數，自動為你重新洗牌！');
+    await sleep(400);
+    shuffleBoard(true);
+  }
+}
+
+function hasPossibleMove() {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!grid[r][c].active) continue;
+      if (grid[r][c].special === 'color') return true;
+      for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < ROWS && nc < COLS && grid[nr][nc].active) {
+          if (grid[r][c].special !== 'none' && grid[nr][nc].special !== 'none') return true;
+          const tmp = grid[r][c]; grid[r][c] = grid[nr][nc]; grid[nr][nc] = tmp;
+          const ok = findAllMatches().groups.length > 0;
+          grid[nr][nc] = grid[r][c]; grid[r][c] = tmp;
+          if (ok) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function shuffleBoard(allowMatch) {
+  const activeCells = [];
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (grid[r][c].active) activeCells.push(grid[r][c]);
+
+  let tries = 0;
+  do {
+    for (let i = activeCells.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmpColor = activeCells[i].color, tmpSpec = activeCells[i].special;
+      activeCells[i].color = activeCells[j].color; activeCells[i].special = activeCells[j].special;
+      activeCells[j].color = tmpColor; activeCells[j].special = tmpSpec;
+    }
+    tries++;
+  } while (tries < 30 && (!hasPossibleMove() || (!allowMatch && findAllMatches().groups.length > 0)));
+}
+
+/* ================= 分數、特效與過關結算 ================= */
+function addScore(pts, c, r) {
+  score += pts;
+  floatingTexts.push({ x: c + 0.5, y: r + 0.5, text: '+' + pts, life: 28 });
+}
+function spawnParticles(c, r, color, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 0.04 + Math.random() * 0.15;
+    particles.push({
+      x: c + 0.5, y: r + 0.5,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      color, size: 3.2 + Math.random() * 4.2, life: 24, star: i % 3 === 0
+    });
+  }
+}
+function addShockwave(c, r, maxR, color) {
+  beams.push({ type: 'ring', x: c + 0.5, y: r + 0.5, r: 0.2, maxR, color, life: 18 });
+}
+function addFloatingText(c, r, text, color = '#fff') {
+  floatingTexts.push({ x: c + 0.5, y: r + 0.2, text, color, life: 48, big: true });
+}
+
+function checkWinCondition() {
+  if (levelCompleted) return;
+  if (score >= targetScore && countIce() === 0) {
+    levelCompleted = true;
+    let starsEarned = 0;
+    if (stepsLeft > 0) {
+      if (stepsLeft >= Math.ceil(maxSteps * 0.35) || score >= targetScore * 1.45) starsEarned = 3;
+      else if (stepsLeft >= 3 || score >= targetScore * 1.2) starsEarned = 2;
+      else starsEarned = 1;
+    }
+
+    const meta = ensureLevelMeta(levelNum);
+    if (starsEarned > meta.stars) meta.stars = starsEarned;
+    if (levelNum + 1 > saveData.unlockedLevel) saveData.unlockedLevel = levelNum + 1;
+    persistSave();
+
+    /*
+    playTone(523, 'triangle', 0.15, 0.15, 0);
+    playTone(659, 'triangle', 0.15, 0.15, 0.1);
+    playTone(784, 'triangle', 0.3, 0.18, 0.2);
+    */
+    if (soundOn) {
+      bgmAudio.pause();
+      winAudio.currentTime = 0;
+      winAudio.play().catch(() => {});
+      winAudio.onended = () => {
+        if (soundOn) bgmAudio.play().catch(() => {});
+      };
+    }    
+
+    document.getElementById('winTitle').textContent = `🎉 第 ${levelNum} 關過關！`;
+    document.getElementById('winStars').textContent = starsEarned > 0 ? '⭐'.repeat(starsEarned) + '☆'.repeat(3 - starsEarned) : '☆☆☆';
+    document.getElementById('winDesc').textContent = starsEarned > 0
+      ? `限步內達成目標（剩餘 ${stepsLeft} 步），獲得 ${starsEarned} 顆大星！`
+      : `已超過限制步數，本關無星，但已為你解鎖第 ${levelNum + 1} 關！隨時可重玩刷大星。`;
+    document.getElementById('winModal').classList.add('open');
+  }
+}
+
+function nextLevel() { closeModals(); startLevel(levelNum + 1); }
+function replayLevel() { closeModals(); startLevel(levelNum); }
+
+/* ================= 選關、Seed 與彈窗 ================= */
+let modalPage = 1;
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+}
+function openLevelsModal() {
+  modalPage = Math.ceil(levelNum / 12);
+  renderLevelsGrid();
+  document.getElementById('levelsModal').classList.add('open');
+}
+function changePage(delta) {
+  modalPage = Math.max(1, modalPage + delta);
+  renderLevelsGrid();
+}
+function renderLevelsGrid() {
+  const start = (modalPage - 1) * 12 + 1;
+  const end = start + 11;
+  document.getElementById('pageLabel').textContent = `第 ${start} - ${end} 關`;
+  const gridEl = document.getElementById('levelGrid');
+  gridEl.innerHTML = '';
+  for (let l = start; l <= end; l++) {
+    const locked = l > saveData.unlockedLevel;
+    const meta = saveData.levels[l];
+    const stars = meta ? meta.stars : 0;
+    const div = document.createElement('div');
+    div.className = 'lvl-cell' + (locked ? ' locked' : '') + (l === levelNum ? ' current' : '');
+    div.innerHTML = `<div class="lvl-num">${locked ? '🔒' : l}</div><div class="lvl-stars">${stars > 0 ? '⭐'.repeat(stars) : (locked ? '' : '☆☆☆')}</div>`;
+    if (!locked) div.onclick = () => { closeModals(); startLevel(l); };
+    gridEl.appendChild(div);
+  }
+}
+function jumpToLevel() {
+  const val = parseInt(document.getElementById('jumpInput').value, 10);
+  if (!val || val < 1) return;
+  if (val > saveData.unlockedLevel) saveData.unlockedLevel = val;
+  closeModals();
+  startLevel(val);
+}
+
+function openSeedModal() {
+  document.getElementById('curSeedShow').textContent = levelSeed;
+  document.getElementById('curStyleShow').textContent = `${levelStyle} (${STYLES[levelStyle].name})`;
+  document.getElementById('customSeedInput').value = levelSeed;
+  document.getElementById('customStyleSelect').value = levelStyle;
+  document.getElementById('saveJsonBox').value = JSON.stringify(saveData);
+  document.getElementById('seedModal').classList.add('open');
+}
+function applyCustomSeed() {
+  const s = parseInt(document.getElementById('customSeedInput').value, 10);
+  const st = parseInt(document.getElementById('customStyleSelect').value, 10);
+  if (!isNaN(s)) { closeModals(); startLevel(levelNum, s, st); }
+}
+function copySaveJson() {
+  const box = document.getElementById('saveJsonBox');
+  box.select();
+  document.execCommand('copy');
+  setBanner('📋 存檔 JSON 已複製到剪貼簿！');
+}
+function importSaveJson() {
+  try {
+    const parsed = JSON.parse(document.getElementById('saveJsonBox').value);
+    if (parsed && parsed.levels) {
+      saveData = parsed;
+      persistSave();
+      closeModals();
+      startLevel(saveData.currentLevel || 1);
+      setBanner('📥 存檔匯入成功！');
+    }
+  } catch (e) { alert('JSON 格式錯誤！'); }
+}
+function openPwaModal() { document.getElementById('pwaModal').classList.add('open'); }
+
+/* ================= 豪華 60fps 寶石糖果與果凍魚繪圖引擎 ================= */
+function drawCandyPath(shape, r) {
+  ctx.beginPath();
+  if (shape === 'pillow') {
+    ctx.roundRect(-r * 0.88, -r * 0.88, r * 1.76, r * 1.76, r * 0.45);
+  } else if (shape === 'diamond') {
+    ctx.moveTo(0, -r * 1.02);
+    ctx.quadraticCurveTo(r * 0.25, -r * 0.25, r * 1.02, 0);
+    ctx.quadraticCurveTo(r * 0.25, r * 0.25, 0, r * 1.02);
+    ctx.quadraticCurveTo(-r * 0.25, r * 0.25, -r * 1.02, 0);
+    ctx.quadraticCurveTo(-r * 0.25, -r * 0.25, 0, -r * 1.02);
+    ctx.closePath();
+  } else if (shape === 'oval') {
+    ctx.ellipse(0, 0, r * 0.78, r * 0.98, 0, 0, Math.PI * 2);
+  } else if (shape === 'drop') {
+    ctx.moveTo(0, -r * 1.02);
+    ctx.bezierCurveTo(r * 0.95, -r * 0.35, r * 0.95, r * 0.92, 0, r * 0.95);
+    ctx.bezierCurveTo(-r * 0.95, r * 0.92, -r * 0.95, -r * 0.35, 0, -r * 1.02);
+    ctx.closePath();
+  } else if (shape === 'hex') {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 - Math.PI / 6;
+      const px = Math.cos(a) * r * 0.95, py = Math.sin(a) * r * 0.95;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  } else {
+    ctx.arc(0, 0, r * 0.93, 0, Math.PI * 2);
+  }
+}
+
+function drawJellyFishSprite(r, info, now, isFlying = false) {
+  const wag = Math.sin(now * (isFlying ? 0.032 : 0.009)) * 0.28;
+  const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r * 1.15);
+  grad.addColorStop(0, info.light);
+  grad.addColorStop(0.55, info.main);
+  grad.addColorStop(1, info.dark);
+
+  // 魚尾鰭（動態擺動）
+  ctx.save();
+  ctx.translate(r * 0.48, 0);
+  ctx.rotate(wag);
+  ctx.fillStyle = info.main;
+  ctx.strokeStyle = info.light;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(r * 0.55, -r * 0.62, r * 0.72, -r * 0.42);
+  ctx.quadraticCurveTo(r * 0.42, 0, r * 0.72, r * 0.42);
+  ctx.quadraticCurveTo(r * 0.55, r * 0.62, 0, 0);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 背鰭與腹鰭
+  ctx.fillStyle = info.rim;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.15, -r * 0.48);
+  ctx.quadraticCurveTo(r * 0.1, -r * 0.92, r * 0.32, -r * 0.44);
+  ctx.closePath();
+  ctx.fill();
+
+  // 圓潤軟糖魚身
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = info.light;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.08, 0, r * 0.76, r * 0.58, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 魚身果凍高光
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.22, -r * 0.24, r * 0.32, r * 0.12, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 可愛大眼睛
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-r * 0.44, -r * 0.1, r * 0.21, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#181024';
+  ctx.beginPath();
+  ctx.arc(-r * 0.48, -r * 0.1, r * 0.11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-r * 0.51, -r * 0.14, r * 0.045, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 微笑小嘴
+  ctx.strokeStyle = info.dark;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(-r * 0.56, r * 0.12, r * 0.14, 0.1, Math.PI * 0.75);
+  ctx.stroke();
+}
+
+function drawCandy(cell, cs, now) {
+  const cx = (cell.x + 0.5) * cs;
+  const cy = (cell.y + 0.5) * cs;
+  const r = cs * 0.4;
+  const info = CANDY_COLORS[cell.color];
+
+  // 彈性縮放回彈
+  if (cell.scaleX !== undefined) {
+    cell.scaleX += (1 - cell.scaleX) * 0.22;
+    cell.scaleY += (1 - cell.scaleY) * 0.22;
+  }
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (cell.scaleX) ctx.scale(cell.scaleX, cell.scaleY);
+
+  // 底部柔和投影
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.85, r * 0.7, r * 0.22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 1. 彩色炸彈 (5連消)
+  if (cell.special === 'color') {
+    const pulse = 1 + Math.sin(now * 0.006) * 0.05;
+    ctx.scale(pulse, pulse);
+    const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 0.98);
+    grad.addColorStop(0, '#7c5338');
+    grad.addColorStop(0.6, '#3d2212');
+    grad.addColorStop(1, '#1a0c05');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    const dots = ['#ff2a5f', '#ffd000', '#1ed760', '#1ca3ff', '#b84dff', '#ffffff', '#ff8c00'];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + now * 0.0025;
+      const dist = i === 6 ? 0 : r * 0.54;
+      ctx.fillStyle = dots[i];
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, r * 0.19, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // 2. 包裝炸彈外層玻璃紙袋
+  if (cell.special === 'wrap') {
+    const pulse = 1 + Math.sin(now * 0.008) * 0.06;
+    ctx.save();
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = info.main;
+    ctx.globalAlpha = 0.38;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-r * 1.06, -r * 1.06, r * 2.12, r * 2.12, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. 果凍魚 (2x2 正方形)
+  if (cell.special === 'fish') {
+    const bob = Math.sin(now * 0.005 + (cell.phase || 0)) * 2;
+    ctx.translate(0, bob);
+    drawJellyFishSprite(r, info, now, false);
+    ctx.restore();
+    return;
+  }
+
+  // 4. 一般與條紋糖果立體寶石主體
+  const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.38, r * 0.08, 0, 0, r * 1.15);
+  grad.addColorStop(0, info.light);
+  grad.addColorStop(0.48, info.main);
+  grad.addColorStop(1, info.dark);
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = info.rim;
+  ctx.lineWidth = 1.6;
+
+  drawCandyPath(info.shape, r);
+  ctx.fill();
+  ctx.stroke();
+
+  // 內部寶石切面光澤
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.beginPath();
+  ctx.arc(0, -r * 0.1, r * 0.65, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 條紋糖果明亮斜紋/橫直紋
+  if (cell.special === 'h' || cell.special === 'v') {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = Math.max(3, cs * 0.085);
+    for (let offset of [-r * 0.42, 0, r * 0.42]) {
+      ctx.beginPath();
+      if (cell.special === 'h') { ctx.moveTo(-r * 1.1, offset); ctx.lineTo(r * 1.1, offset); }
+      else { ctx.moveTo(offset, -r * 1.1); ctx.lineTo(offset, r * 1.1); }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // 頂部晶瑩反光點
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.3, -r * 0.36, r * 0.28, r * 0.14, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function renderLoop(now = 0) {
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const w = canvas.width / dpr;
+  ctx.clearRect(0, 0, w, w);
+
+  if (shakeTime > 0) {
+    shakeTime--;
+    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+  }
+
+  // 棋盤底格與冰晶層
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (!cell || !cell.active) continue;
+      const x = c * cellSize + 2, y = r * cellSize + 2, s = cellSize - 4;
+      ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.04)';
+      ctx.beginPath();
+      ctx.roundRect(x, y, s, s, 9);
+      ctx.fill();
+
+      if (cell.ice > 0) {
+        const iceGrad = ctx.createLinearGradient(x, y, x + s, y + s);
+        iceGrad.addColorStop(0, 'rgba(180, 245, 255, 0.52)');
+        iceGrad.addColorStop(1, 'rgba(90, 200, 255, 0.28)');
+        ctx.fillStyle = iceGrad;
+        ctx.strokeStyle = 'rgba(220, 252, 255, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, s, s, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        // 冰晶反光斜線
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.2, y + s * 0.35);
+        ctx.lineTo(x + s * 0.42, y + s * 0.15);
+        ctx.moveTo(x + s * 0.55, y + s * 0.82);
+        ctx.lineTo(x + s * 0.82, y + s * 0.55);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 選取發光框
+  if (selectedCell) {
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.roundRect(selectedCell.c * cellSize + 2, selectedCell.r * cellSize + 2, cellSize - 4, cellSize - 4, 11);
+    ctx.stroke();
+  }
+
+  // 繪製靜態/下落糖果
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (cell && cell.active && !cell.cleared) drawCandy(cell, cellSize, now);
+    }
+  }
+
+  // 更新與繪製飛行中的果凍魚（弧線游動 + 氣泡尾跡）
+  for (let i = fishes.length - 1; i >= 0; i--) {
+    const f = fishes[i];
+    f.progress += 0.048;
+    const t = f.progress;
+    const cx = f.sx + (f.tx - f.sx) * t;
+    const cy = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * 1.4;
+
+    if (Math.random() < 0.65) {
+      particles.push({
+        x: cx + 0.5, y: cy + 0.5,
+        vx: (Math.random() - 0.5) * 0.04, vy: -0.03 - Math.random() * 0.03,
+        color: '#a8f0ff', size: 2.5 + Math.random() * 2.5, life: 16, bubble: true
+      });
+    }
+
+    ctx.save();
+    ctx.translate((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
+    const angle = Math.atan2(f.ty - f.sy, f.tx - f.sx);
+    if (Math.cos(angle) > 0) ctx.scale(-1, 1);
+    drawJellyFishSprite(cellSize * 0.44, CANDY_COLORS[f.color], now, true);
+    ctx.restore();
+
+    if (f.progress >= 1) {
+      fishes.splice(i, 1);
+      const tCell = grid[f.ty][f.tx];
+      if (tCell && tCell.active) {
+        if (f.carrySpecial !== 'none' && tCell.special === 'none') tCell.special = f.carrySpecial;
+        triggerCell(f.ty, f.tx, true);
+      }
+    }
+  }
+
+  // 光束與震盪波
+  for (let i = beams.length - 1; i >= 0; i--) {
+    const b = beams[i];
+    b.life--;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, b.life / 20);
+    if (b.type === 'ring') {
+      b.r += (b.maxR - b.r) * 0.25;
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(b.x * cellSize, b.y * cellSize, b.r * cellSize, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = b.width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo((b.x1 + 0.5) * cellSize, (b.y1 + 0.5) * cellSize);
+      ctx.lineTo((b.x2 + 0.5) * cellSize, (b.y2 + 0.5) * cellSize);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = b.width * 0.35;
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (b.life <= 0) beams.splice(i, 1);
+  }
+
+  // 爆破粒子與氣泡
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life--;
+    ctx.globalAlpha = Math.max(0, p.life / 24);
+    if (p.bubble) {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x * cellSize, p.y * cellSize, p.size, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x * cellSize, p.y * cellSize, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  ctx.globalAlpha = 1;
+
+  // 飄浮分數與連擊字
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 0.025; ft.life--;
+    ctx.globalAlpha = Math.max(0, ft.life / 28);
+    ctx.font = ft.big ? '900 18px system-ui' : '800 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillText(ft.text, ft.x * cellSize + 1.5, ft.y * cellSize + 1.5);
+    ctx.fillStyle = ft.color || '#ffd43b';
+    ctx.fillText(ft.text, ft.x * cellSize, ft.y * cellSize);
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+  requestAnimationFrame(renderLoop);
+}
+
+/* ================= 啟動遊戲 ================= */
+loadSave();
+resizeCanvas();
+startLevel(saveData.currentLevel || 1);
+requestAnimationFrame(renderLoop);
+</script>
+</body>
+</html>
