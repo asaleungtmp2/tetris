@@ -2,9 +2,7 @@ const CACHE_NAME = 'candy-deluxe-v2.1.1';
 const urlsToCache = [
   '/tetris/candy',
   '/tetris/candy/candy.html',
-  '/tetris/candy/manifest.json',
-  '/tetris/candy/bgm.mp3',
-  '/tetris/candy/win.mp3'
+  '/tetris/candy/manifest.json'
 ];
 
 self.addEventListener('install', event => {
