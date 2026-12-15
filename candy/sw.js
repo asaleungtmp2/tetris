@@ -1,4 +1,4 @@
-const CACHE = 'candy-deluxe-v2.3';
+const CACHE = 'candy-deluxe-v2.1.1';
 const ASSETS = [
   '/tetris/candy/candy.html',
   '/tetris/candy/manifest.json',
