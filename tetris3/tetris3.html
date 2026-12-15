@@ -222,7 +222,7 @@
 	
 		const canvas = document.getElementById('game-canvas');
 		const ctx = canvas.getContext('2d');
-		ctx.scale(20, 20);
+		ctx.scale(30, 25);
 
 		const nextCanvas = document.getElementById('next-canvas');          // ← 新增
 		const nextCtx = nextCanvas.getContext('2d');
@@ -259,8 +259,8 @@
 		//new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
 		resizeCanvas();
 		
-		const ROW = 25;
-		const COL = 20;
+		const ROW = 20;
+		const COL = 13;
 		const SQ = 1;
 		const VACANT = 'black';
 
