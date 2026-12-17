@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tetris-v3.1';
+const CACHE_NAME = 'tetris-v3.2';
 const urlsToCache = [
   '/tetris/tetris3',
   '/tetris/tetris3/tetris3.html',
