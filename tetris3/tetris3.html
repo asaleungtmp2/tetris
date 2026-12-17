@@ -260,6 +260,64 @@
 			background: rgba(99, 102, 241, 0.45);
 		}
 
+		#vol-bar {
+			margin-top: 6px;
+			padding: 4px 10px;
+			border-radius: 10px;
+			background: rgba(15, 23, 42, 0.56);
+			border: 1px solid rgba(148, 163, 184, 0.14);
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			font-size: 0.7rem;
+			color: var(--text-muted);
+		}
+
+		#vol-label {
+			flex-shrink: 0;
+			font-weight: 600;
+		}
+
+		.vol-btn {
+			width: 24px;
+			height: 22px;
+			border: 1px solid rgba(148, 163, 184, 0.25);
+			background: rgba(30, 41, 59, 0.9);
+			color: #e2e8f0;
+			border-radius: 6px;
+			font-size: 0.9rem;
+			font-weight: 700;
+			line-height: 1;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+			transition: transform 0.1s ease, background 0.15s ease;
+		}
+
+		.vol-btn:active {
+			transform: scale(0.9);
+			background: rgba(16, 185, 129, 0.45);
+		}
+
+		#vol-slider {
+			flex: 1;
+			min-width: 0;
+			accent-color: #22d3ee;
+			height: 5px;
+			cursor: pointer;
+		}
+
+		#vol-value {
+			width: 36px;
+			text-align: right;
+			font-weight: 700;
+			color: #67e8f9;
+			font-variant-numeric: tabular-nums;
+			flex-shrink: 0;
+		}
+
 		/* === 遊戲畫布外框與覆蓋層 === */
 		#board-wrap {
 			position: relative;
@@ -447,6 +505,13 @@
 						<button id="bgm-next-btn" class="track-btn" type="button" aria-label="下一首">換曲 ›</button>
 					</div>
 				</div>
+				<div id="vol-bar">
+					<span id="vol-label">音量</span>
+					<button id="vol-down-btn" class="vol-btn" type="button" aria-label="減小音量">−</button>
+					<input id="vol-slider" type="range" min="0" max="300" step="25" value="150" aria-label="主音量">
+					<button id="vol-up-btn" class="vol-btn" type="button" aria-label="加大音量">+</button>
+					<span id="vol-value">150%</span>
+				</div>
 			</div>
 
 			<!-- 遊戲畫布：390×600 正方形格子（13×20，每格 30×30） -->
@@ -524,6 +589,10 @@
 		const bgmTrackName = document.getElementById('bgm-track-name');
 		const bgmPrevBtn = document.getElementById('bgm-prev-btn');
 		const bgmNextBtn = document.getElementById('bgm-next-btn');
+		const volDownBtn = document.getElementById('vol-down-btn');
+		const volUpBtn = document.getElementById('vol-up-btn');
+		const volSlider = document.getElementById('vol-slider');
+		const volValueEl = document.getElementById('vol-value');
 
 		const SFX_ON_SVG = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
 		const SFX_OFF_SVG = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
@@ -558,8 +627,11 @@
 		const SFX_PREF_KEY = 'tetris_sfx_enabled_v1';
 		const BGM_PREF_KEY = 'tetris_bgm_enabled_v1';
 		const BGM_TRACK_KEY = 'tetris_bgm_track_v1';
+		const VOLUME_KEY = 'tetris_master_volume_v1';
 		let audioCtx = null;
 		let bgmBus = null;
+		let masterGain = null;
+		let masterVolumePct = 150; // 預設 150% 針對手機喇叭加強音量，最高可推至 300%
 		let sfxEnabled = true;
 		let bgmEnabled = true;
 		let bgmTimer = null;
@@ -575,6 +647,8 @@
 			if (savedSfx !== null) sfxEnabled = savedSfx === '1';
 			if (savedBgm !== null) bgmEnabled = savedBgm === '1';
 			if (!Number.isNaN(savedTrack) && savedTrack >= 0) currentTrackIdx = savedTrack % 3;
+			const savedVol = parseInt(localStorage.getItem(VOLUME_KEY) || '', 10);
+			if (!Number.isNaN(savedVol) && savedVol >= 0 && savedVol <= 300) masterVolumePct = savedVol;
 		} catch (_) {}
 
 		// 音高表（Hz）
@@ -655,12 +729,25 @@
 				const AudioCtx = window.AudioContext || window.webkitAudioContext;
 				if (!AudioCtx) return null;
 				audioCtx = new AudioCtx();
+				// 主音量總線 + 壓縮防爆音器，手機推大聲（最高 300%）都保持清晰
+				const compressor = audioCtx.createDynamicsCompressor();
+				compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+				compressor.knee.setValueAtTime(18, audioCtx.currentTime);
+				compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+				compressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+				compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+				compressor.connect(audioCtx.destination);
+
+				masterGain = audioCtx.createGain();
+				masterGain.gain.setValueAtTime(masterVolumePct / 100, audioCtx.currentTime);
+				masterGain.connect(compressor);
+
 				// 柔和低通濾波總線，令 BGM 聲色更溫潤唔刺耳
 				const filter = audioCtx.createBiquadFilter();
 				filter.type = 'lowpass';
 				filter.frequency.setValueAtTime(1650, audioCtx.currentTime);
 				filter.Q.setValueAtTime(0.7, audioCtx.currentTime);
-				filter.connect(audioCtx.destination);
+				filter.connect(masterGain);
 				bgmBus = filter;
 			}
 			if (audioCtx.state === 'suspended') {
@@ -684,7 +771,7 @@
 			gain.gain.linearRampToValueAtTime(volume, start + 0.018);
 			gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 			osc.connect(gain);
-			gain.connect(useBgmBus && bgmBus ? bgmBus : ctxAudio.destination);
+			gain.connect(useBgmBus && bgmBus ? bgmBus : (masterGain || ctxAudio.destination));
 			osc.start(start);
 			osc.stop(start + duration + 0.03);
 		}
@@ -867,6 +954,29 @@
 
 		sfxBtn.addEventListener('click', toggleSfx);
 		bgmBtn.addEventListener('click', toggleBgm);
+		function updateVolumeUI() {
+			volSlider.value = String(masterVolumePct);
+			volValueEl.textContent = `${masterVolumePct}%`;
+		}
+
+		function setMasterVolume(nextPct, withPreview = false) {
+			masterVolumePct = Math.max(0, Math.min(300, Math.round(nextPct / 25) * 25));
+			try { localStorage.setItem(VOLUME_KEY, String(masterVolumePct)); } catch (_) {}
+			updateVolumeUI();
+			if (audioCtx && masterGain) {
+				masterGain.gain.setTargetAtTime(masterVolumePct / 100, audioCtx.currentTime, 0.02);
+			}
+			if (withPreview && sfxEnabled && masterVolumePct > 0) {
+				ensureAudioContext();
+				playTone(523.25, 0.06, 'sine', 0.07);
+			}
+		}
+
+		volDownBtn.addEventListener('click', () => setMasterVolume(masterVolumePct - 25, true));
+		volUpBtn.addEventListener('click', () => setMasterVolume(masterVolumePct + 25, true));
+		volSlider.addEventListener('input', e => setMasterVolume(parseInt(e.target.value, 10) || 0, false));
+		volSlider.addEventListener('change', e => setMasterVolume(parseInt(e.target.value, 10) || 0, true));
+
 		bgmPrevBtn.addEventListener('click', () => switchBgmTrack(-1));
 		bgmNextBtn.addEventListener('click', () => switchBgmTrack(1));
 
@@ -1508,6 +1618,7 @@
 			drawNextPiece();
 			updateFullscreenButton();
 			updateAudioButtons();
+			updateVolumeUI();
 			applyResponsiveScaling();
 			update();
 		});
