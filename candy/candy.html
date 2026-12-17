@@ -146,10 +146,11 @@
   }
   .boosters-bar {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
     flex-shrink: 0;
   }
+  .color-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; margin-right: 3px; border: 1.5px solid rgba(255,255,255,0.85); box-shadow: 0 0 6px rgba(255,255,255,0.35); }
   .booster-btn {
     background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.07));
     border: 1.5px solid var(--panel-border);
@@ -245,15 +246,50 @@
     width: 100%;
   }
   .stars-big { font-size: 40px; text-align: center; margin: 10px 0; letter-spacing: 6px; filter: drop-shadow(0 4px 10px rgba(255,212,59,0.5)); }
+  .audio-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; font-size: 13px; }
+  .audio-row input[type="range"] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  .audio-val { width: 40px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; color: var(--gold); }
+  .btn-toggle { min-width: 64px; font-size: 12px; padding: 5px 10px; }
+  .btn-toggle.off { opacity: 0.55; }
+  .btn-daily { background: linear-gradient(135deg, #2ec4b6, #0077b6); border-color: rgba(255,255,255,0.45); }
+  .btn-coin { background: linear-gradient(135deg, rgba(255,212,59,0.28), rgba(255,146,43,0.2)); border-color: rgba(255,212,59,0.6); color: #ffe066; }
+  .shop-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+  .shop-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 8px 10px; }
+  .shop-item-info { display: flex; align-items: center; gap: 8px; }
+  .shop-item-icon { font-size: 22px; }
+  .shop-item-name { font-size: 13px; font-weight: 800; color: #fff; }
+  .shop-item-desc { font-size: 11px; color: var(--muted); }
+  .shop-bundle { background: linear-gradient(135deg, rgba(255,62,129,0.22), rgba(255,212,59,0.18)); border-color: rgba(255,212,59,0.55); }
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stat-card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 8px; text-align: center; }
+  .stat-num { font-size: 20px; font-weight: 900; color: var(--gold); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .ach-list { display: flex; flex-direction: column; gap: 6px; }
+  .ach-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 7px 10px; opacity: 0.55; }
+  .ach-item.unlocked { opacity: 1; background: linear-gradient(135deg, rgba(255,212,59,0.2), rgba(46,196,182,0.15)); border-color: rgba(255,212,59,0.6); }
+  .ach-left { display: flex; align-items: center; gap: 8px; }
+  .ach-icon { font-size: 20px; }
+  .ach-title { font-size: 12px; font-weight: 800; color: #fff; }
+  .ach-desc { font-size: 10px; color: var(--muted); }
+  @keyframes bannerPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.045); }
+    100% { transform: scale(1); }
+  }
+  .banner-pop { animation: bannerPop 0.28s ease-out; }
 </style>
 </head>
 <body>
 <div id="app">
   <div class="top-bar">
-    <button class="btn-pill" onclick="openLevelsModal()">🗺️ 關卡 <span id="topLvlTxt">1</span></button>
-    <button class="btn-pill" onclick="openSeedModal()">🌱 Seed/存檔</button>
-    <button class="btn-pill" onclick="openPwaModal()">📲 PWA</button>
-    <button class="btn-pill" id="soundBtn" onclick="toggleSound()">🔊</button>
+    <button class="btn-pill" onclick="openLevelsModal()">🗺️ <span id="topLvlTxt">1</span></button>
+    <button class="btn-pill btn-coin" onclick="openShopModal()" title="打開道具商店">🪙 <span id="topCoinTxt">0</span></button>
+    <button class="btn-pill" id="dailyGiftBtn" onclick="openDailyCheckInModal()" title="每日簽到領幣">🎁</button>
+    <button class="btn-pill" onclick="openStatsModal()" title="戰績與成就">🏆</button>
+    <button class="btn-pill" onclick="openSeedModal()">🌱</button>
+    <button class="btn-pill" onclick="openPwaModal()">📲</button>
+    <button class="btn-pill" onclick="openAudioModal()" title="音效與音樂設定">🎵</button>
+    <button class="btn-pill" id="soundBtn" onclick="toggleSound()" title="快速靜音">🔊</button>
   </div>
 
   <div class="hud-card">
@@ -268,7 +304,7 @@
       <div class="progress-wrap"><div class="progress-fill" id="progFill"></div></div>
     </div>
     <div class="hud-box">
-      <div class="hud-label">剩餘冰層</div>
+      <div class="hud-label">冰層 / <span id="colorTargetLabel"><span class="color-dot" id="targetColorDot"></span><span id="colorTargetVal">0/0</span></span></div>
       <div class="hud-val" id="iceVal">0</div>
       <div class="hud-sub" id="styleVal">標準方陣</div>
     </div>
@@ -306,6 +342,11 @@
       <span class="booster-icon">🔀</span>
       <span class="booster-name">免費洗牌</span>
     </button>
+    <button class="booster-btn" id="b-firework" onclick="useFireworkBooster()">
+      <span class="booster-badge" id="cnt-firework">2</span>
+      <span class="booster-icon">🎆</span>
+      <span class="booster-name">放煙花</span>
+    </button>
   </div>
 </div>
 
@@ -314,7 +355,7 @@
   <div class="modal-box" style="text-align:center;">
     <div class="modal-title" id="winTitle">🎉 關卡完成！</div>
     <div class="stars-big" id="winStars">⭐⭐⭐</div>
-    <p id="winDesc" style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;"></p>
+    <p id="winDesc" style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;white-space:pre-line;"></p>
     <div class="row-flex">
       <button class="btn-pill" onclick="replayLevel()">🔄 重玩刷大星</button>
       <button class="btn-pill btn-primary" onclick="nextLevel()">➡️ 下一關</button>
@@ -337,8 +378,9 @@
       <button class="btn-pill btn-primary" onclick="jumpToLevel()">前往</button>
     </div>
     <div class="row-flex">
+      <button class="btn-pill btn-daily" onclick="startDailyChallenge()">📅 今日挑戰</button>
       <button class="btn-pill" onclick="replayLevel();closeModals();">🔄 重玩本關</button>
-      <button class="btn-pill" onclick="refillBoosters()">✨ 補滿5大道具</button>
+      <button class="btn-pill btn-coin" onclick="openShopModal()">🛒 道具商店</button>
       <button class="btn-pill" onclick="closeModals()">關閉</button>
     </div>
   </div>
@@ -363,7 +405,10 @@
       </select>
       <button class="btn-pill btn-primary" onclick="applyCustomSeed()">載入</button>
     </div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">極簡存檔 JSON（僅儲存 Seed + Style + 大星）：</div>
+    <div class="row-flex" style="margin:6px 0 10px;">
+      <button class="btn-pill btn-daily" style="width:100%;" onclick="startDailyChallenge()">📅 載入今日挑戰關卡 (Daily Seed)</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">進階存檔 JSON（含 Seed + Style + 大星 + 硬幣 + 道具 + 3星獎勵 + 音效設定）：</div>
     <textarea id="saveJsonBox" rows="5"></textarea>
     <div class="row-flex">
       <button class="btn-pill" onclick="copySaveJson()">📋 複製存檔</button>
@@ -386,6 +431,91 @@
       <button class="btn-pill btn-primary" onclick="downloadManifest()">⬇️ manifest.json</button>
       <button class="btn-pill btn-primary" onclick="downloadSW()">⬇️ sw.js</button>
       <button class="btn-pill" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 每日登入簽到視窗 -->
+<div class="modal-backdrop" id="dailyModal">
+  <div class="modal-box" style="text-align:center;">
+    <div class="modal-title">🎁 每日登入簽到</div>
+    <p id="dailyDesc" style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
+      每日首次登入可隨機領取 <b>3～5 粒硬幣</b>！
+    </p>
+    <div style="font-size:48px;margin:8px 0 14px;" id="dailyGiftIcon">🎁</div>
+    <div class="row-flex">
+      <button class="btn-pill btn-primary" id="claimDailyBtn" onclick="claimDailyCheckIn()">🪙 立即領取</button>
+      <button class="btn-pill" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 成就與統計視窗 -->
+<div class="modal-backdrop" id="statsModal">
+  <div class="modal-box">
+    <div class="modal-title">🏆 戰績統計與成就徽章</div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div style="font-size:12px;color:var(--muted);margin:8px 0 6px;">成就徽章（自動解鎖並派硬幣獎勵）：</div>
+    <div class="ach-list" id="achList"></div>
+    <div class="row-flex" style="margin-top:12px;">
+      <button class="btn-pill btn-primary" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 硬幣道具商店視窗 -->
+<div class="modal-backdrop" id="shopModal">
+  <div class="modal-box">
+    <div class="modal-title">🛒 硬幣道具商店</div>
+    <p style="font-size:12px;text-align:center;color:var(--muted);margin-bottom:8px;">
+      目前硬幣：<b style="color:#ffd43b;font-size:15px;">🪙 <span id="shopCoinVal">0</span></b> ｜ 每過關獲 1～10 粒硬幣
+    </p>
+    <div class="shop-list" id="shopList"></div>
+    <div class="row-flex" style="margin-top:10px;">
+      <button class="btn-pill btn-primary" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 音效、音樂與震動設定視窗 -->
+<div class="modal-backdrop" id="audioModal">
+  <div class="modal-box">
+    <div class="modal-title">🎵 音效與音樂設定</div>
+    <div class="audio-row">
+      <span>背景音樂 (BGM)</span>
+      <button class="btn-pill btn-toggle" id="bgmToggleBtn" onclick="toggleBgm()">開</button>
+    </div>
+    <div class="audio-row">
+      <span style="font-size:12px;color:var(--muted);">BGM 音量</span>
+      <input type="range" id="bgmVolSlider" min="0" max="100" value="45" oninput="setBgmVolume(this.value)">
+      <span class="audio-val" id="bgmVolVal">45%</span>
+    </div>
+    <div class="audio-row">
+      <span>消除與過關音效</span>
+      <button class="btn-pill btn-toggle" id="sfxToggleBtn" onclick="toggleSfx()">開</button>
+    </div>
+    <div class="audio-row">
+      <span style="font-size:12px;color:var(--muted);">音效音量</span>
+      <input type="range" id="sfxVolSlider" min="0" max="100" value="85" oninput="setSfxVolume(this.value)">
+      <span class="audio-val" id="sfxVolVal">85%</span>
+    </div>
+    <div class="audio-row">
+      <span>手機震動回饋</span>
+      <button class="btn-pill btn-toggle" id="vibToggleBtn" onclick="toggleVibrate()">開</button>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.14);margin:12px 0;"></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">BGM 播放清單與切換：</div>
+    <select id="bgmTrackSelect" onchange="selectBgmTrack(this.value)" style="margin-bottom:8px;"></select>
+    <div class="row-flex" style="margin-top:0;">
+      <button class="btn-pill" onclick="switchBgmTrack(1)">⏭️ 下一首</button>
+      <button class="btn-pill" id="bgmShuffleBtn" onclick="toggleBgmShuffle()">🔀 隨機：關</button>
+      <label class="btn-pill" style="cursor:pointer;">
+        ➕ 加入MP3
+        <input type="file" id="bgmFileInput" accept="audio/*" multiple style="display:none;" onchange="addCustomBgmFiles(this.files)">
+      </label>
+    </div>
+    <div class="row-flex" style="margin-top:12px;">
+      <button class="btn-pill btn-primary" onclick="closeModals()">完成</button>
     </div>
   </div>
 </div>
@@ -428,41 +558,194 @@ function downloadManifest() {
   downloadFile('manifest.json', JSON.stringify(m, null, 2), 'application/json');
 }
 function downloadSW() {
-  const sw = `const CACHE='candy-deluxe-v2';self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./bgm.mp3','./win.mp3'])));});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+  const sw = `const CACHE='candy-deluxe-v2';
+const ASSETS=['./','./index.html','./bgm.mp3','./win.mp3'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});`;
   downloadFile('sw.js', sw, 'application/javascript');
 }
 
-/* ================= Web Audio 合成音效 ================= */
-let audioCtx = null, soundOn = true;
+/* ================= MP3 音樂、Web Audio 合成音效與震動回饋 ================= */
+let audioCtx = null;
+let soundOn = true, bgmOn = true, sfxOn = true;
+let bgmVol = 0.45, sfxVol = 0.85, vibrateOn = true;
+let bgmShuffle = false, bgmIndex = 0;
+
+const bgmPlaylist = [
+  { title: 'Afternoon Sugar Rush (bgm.mp3)', src: './bgm.mp3' }
+];
+
 // 載入同資料夾嘅 bgm.mp3 同 win.mp3
-const bgmAudio = new Audio('./bgm.mp3');
-bgmAudio.loop = true;     // BGM 無限循環
-bgmAudio.volume = 0.45;   // BGM 音量 (0.0 ~ 1.0，調細少少唔會遮住消除音效)
+const bgmAudio = new Audio(bgmPlaylist[0].src);
+bgmAudio.loop = true;     // BGM 無限循環（單首時loop，多首隨機時由 ended 切換）
+bgmAudio.volume = bgmVol; // BGM 音量 (0.0 ~ 1.0)
 
 const winAudio = new Audio('./win.mp3');
-winAudio.volume = 0.85;   // 過關音效音量
+winAudio.volume = sfxVol; // 過關音效音量
+
+function triggerVibrate(pattern = [30, 20, 50]) {
+  if (!vibrateOn || !('vibrate' in navigator)) return;
+  try { navigator.vibrate(pattern); } catch (e) {}
+}
+
+function syncAudioState() {
+  bgmAudio.volume = bgmVol;
+  winAudio.volume = sfxVol;
+  bgmAudio.loop = (bgmPlaylist.length <= 1 || !bgmShuffle);
+  const sBtn = document.getElementById('soundBtn');
+  if (sBtn) sBtn.textContent = soundOn ? '🔊' : '🔇';
+  const bBtn = document.getElementById('bgmToggleBtn');
+  if (bBtn) { bBtn.textContent = bgmOn ? '開' : '關'; bBtn.classList.toggle('off', !bgmOn); }
+  const xBtn = document.getElementById('sfxToggleBtn');
+  if (xBtn) { xBtn.textContent = sfxOn ? '開' : '關'; xBtn.classList.toggle('off', !sfxOn); }
+  const vBtn = document.getElementById('vibToggleBtn');
+  if (vBtn) { vBtn.textContent = vibrateOn ? '開' : '關'; vBtn.classList.toggle('off', !vibrateOn); }
+  const shBtn = document.getElementById('bgmShuffleBtn');
+  if (shBtn) shBtn.textContent = bgmShuffle ? '🔀 隨機：開' : '🔀 隨機：關';
+  const bSlider = document.getElementById('bgmVolSlider');
+  if (bSlider) bSlider.value = Math.round(bgmVol * 100);
+  const bVal = document.getElementById('bgmVolVal');
+  if (bVal) bVal.textContent = Math.round(bgmVol * 100) + '%';
+  const sSlider = document.getElementById('sfxVolSlider');
+  if (sSlider) sSlider.value = Math.round(sfxVol * 100);
+  const sVal = document.getElementById('sfxVolVal');
+  if (sVal) sVal.textContent = Math.round(sfxVol * 100) + '%';
+  renderBgmTrackSelect();
+}
+
+function renderBgmTrackSelect() {
+  const sel = document.getElementById('bgmTrackSelect');
+  if (!sel) return;
+  sel.innerHTML = '';
+  bgmPlaylist.forEach((t, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = t.title;
+    if (i === bgmIndex) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function tryPlayBgm() {
+  if (soundOn && bgmOn && bgmAudio.paused) {
+    bgmAudio.play().then(() => { bgmStarted = true; }).catch(() => {});
+  }
+}
+
+bgmAudio.addEventListener('ended', () => {
+  if (bgmPlaylist.length > 1 && bgmShuffle && soundOn && bgmOn) {
+    switchBgmTrack(1);
+  }
+});
 
 // 手機必須等玩家第一次掂螢幕先可以啟動 BGM
 let bgmStarted = false;
 window.addEventListener('pointerdown', () => {
-  if (!bgmStarted && soundOn) {
-    bgmAudio.play().then(() => { bgmStarted = true; }).catch(() => {});
+  if (!bgmStarted && soundOn && bgmOn) {
+    tryPlayBgm();
   }
 }, { passive: true });
 
 function toggleSound() {
   soundOn = !soundOn;
-  document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
-  if (soundOn) {
-    bgmAudio.play().then(() => { bgmStarted = true; }).catch(() => {});
+  if (soundOn && bgmOn) {
+    tryPlayBgm();
   } else {
     bgmAudio.pause();
     winAudio.pause();
   }
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function toggleBgm() {
+  bgmOn = !bgmOn;
+  if (soundOn && bgmOn) tryPlayBgm();
+  else bgmAudio.pause();
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function toggleSfx() {
+  sfxOn = !sfxOn;
+  if (!sfxOn) winAudio.pause();
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function toggleVibrate() {
+  vibrateOn = !vibrateOn;
+  if (vibrateOn) triggerVibrate([25]);
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function setBgmVolume(val) {
+  bgmVol = Math.max(0, Math.min(1, Number(val) / 100));
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function setSfxVolume(val) {
+  sfxVol = Math.max(0, Math.min(1, Number(val) / 100));
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function toggleBgmShuffle() {
+  bgmShuffle = !bgmShuffle;
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function selectBgmTrack(idx) {
+  const i = parseInt(idx, 10);
+  if (isNaN(i) || !bgmPlaylist[i]) return;
+  bgmIndex = i;
+  bgmAudio.src = bgmPlaylist[bgmIndex].src;
+  bgmAudio.load();
+  if (soundOn && bgmOn) bgmAudio.play().then(() => { bgmStarted = true; }).catch(() => {});
+  syncAudioState();
+  saveSettingsToStorage();
+}
+function switchBgmTrack(step = 1) {
+  if (bgmPlaylist.length <= 1) {
+    bgmAudio.currentTime = 0;
+    tryPlayBgm();
+    return;
+  }
+  if (bgmShuffle) {
+    let next = bgmIndex;
+    while (next === bgmIndex) next = Math.floor(Math.random() * bgmPlaylist.length);
+    bgmIndex = next;
+  } else {
+    bgmIndex = (bgmIndex + step + bgmPlaylist.length) % bgmPlaylist.length;
+  }
+  selectBgmTrack(bgmIndex);
+}
+function addCustomBgmFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  Array.from(fileList).forEach(f => {
+    bgmPlaylist.push({ title: f.name, src: URL.createObjectURL(f) });
+  });
+  bgmIndex = bgmPlaylist.length - 1;
+  selectBgmTrack(bgmIndex);
+  setBanner(`🎵 已加入 ${fileList.length} 首自訂 BGM`);
+}
+function openAudioModal() {
+  syncAudioState();
+  document.getElementById('audioModal').classList.add('open');
+}
+
+function playWinFallbackTone() {
+  playTone(523, 'triangle', 0.15, 0.16, 0);
+  playTone(659, 'triangle', 0.15, 0.16, 0.1);
+  playTone(784, 'triangle', 0.32, 0.2, 0.2);
 }
 
 function playTone(freq, type = 'sine', dur = 0.13, vol = 0.12, delay = 0) {
-  if (!soundOn) return;
+  if (!soundOn || !sfxOn) return;
+  const scaledVol = Math.max(0.001, vol * sfxVol);
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -471,7 +754,7 @@ function playTone(freq, type = 'sine', dur = 0.13, vol = 0.12, delay = 0) {
     const gain = audioCtx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(vol, t);
+    gain.gain.setValueAtTime(scaledVol, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -479,13 +762,44 @@ function playTone(freq, type = 'sine', dur = 0.13, vol = 0.12, delay = 0) {
     osc.stop(t + dur);
   } catch (e) {}
 }
+function playSelectSound() {
+  playTone(540, 'sine', 0.06, 0.08, 0);
+}
+function playSwapSound() {
+  playTone(390, 'triangle', 0.08, 0.09, 0);
+  playTone(520, 'sine', 0.08, 0.07, 0.03);
+}
+function playLandSound() {
+  playTone(190, 'sine', 0.05, 0.04, 0);
+}
+function playSpecialCreateSound() {
+  playTone(523, 'sine', 0.12, 0.12, 0);
+  playTone(659, 'triangle', 0.14, 0.12, 0.05);
+  playTone(784, 'sine', 0.16, 0.13, 0.1);
+  playTone(1047, 'sine', 0.24, 0.12, 0.15);
+}
+function playUnlockSound(isFullUnlock = false) {
+  if (isFullUnlock) {
+    playTone(660, 'triangle', 0.09, 0.13, 0);
+    playTone(990, 'sine', 0.18, 0.14, 0.06);
+  } else {
+    playTone(420, 'square', 0.08, 0.07, 0);
+    playTone(300, 'triangle', 0.1, 0.09, 0.04);
+  }
+}
+function playCoinSound() {
+  playTone(988, 'sine', 0.09, 0.14, 0);
+  playTone(1319, 'sine', 0.22, 0.15, 0.07);
+}
 function playComboSound(combo, isMega = false) {
   const base = 330 * Math.pow(1.08, Math.min(combo, 12));
   playTone(base, 'triangle', 0.16, 0.14, 0);
   playTone(base * 1.25, 'sine', 0.22, 0.12, 0.05);
+  if (combo >= 3) playTone(base * 1.5, 'sine', 0.22, 0.1, 0.09);
   if (isMega) {
     playTone(130, 'sawtooth', 0.5, 0.22, 0);
     playTone(base * 1.5, 'square', 0.35, 0.14, 0.08);
+    playTone(base * 2, 'triangle', 0.3, 0.12, 0.12);
   }
 }
 
@@ -508,25 +822,74 @@ const STYLES = [
   { name: "城堡要塞", bg1: "#1c133b", bg2: "#3d297a", mask: (r, c) => !(r === 0 && (c === 0 || c === 7)) && !(r === 7 && (c === 0 || c === 7)) && !(r === 3 && c === 4) }
 ];
 
-/* ================= 極簡存檔系統 (僅存 Seed + Style + Stars) ================= */
+/* ================= 進階存檔系統 (Seed + Style + Stars + 道具 + 音效設定) ================= */
 const SAVE_KEY = 'candy_seed_deluxe_save_v1';
+const DEFAULT_BOOSTERS = { hammer: 5, switch: 5, bomb: 5, brush: 5, shuffle: 5, firework: 2 };
+const DEFAULT_SETTINGS = {
+  soundOn: true, bgmOn: true, sfxOn: true,
+  bgmVol: 0.45, sfxVol: 0.85, vibrateOn: true,
+  bgmShuffle: false, bgmIndex: 0
+};
+const DEFAULT_STATS = {
+  totalWins: 0, bestScore: 0, maxCombo: 0, totalCleared: 0,
+  totalCoinsEarned: 0, dailyCheckIns: 0, lastCheckInDate: '', achievements: {}
+};
 let saveData = {
   currentLevel: 1,
   unlockedLevel: 1,
-  levels: {}
+  coins: 0,
+  threeStarBonus: false,
+  levels: {},
+  boosters: { ...DEFAULT_BOOSTERS },
+  settings: { ...DEFAULT_SETTINGS },
+  stats: { ...DEFAULT_STATS }
 };
-let boosters = { hammer: 5, switch: 5, bomb: 5, brush: 5, shuffle: 5 };
+let boosters = { ...DEFAULT_BOOSTERS };
+
+function applyLoadedSettings() {
+  const s = { ...DEFAULT_SETTINGS, ...(saveData.settings || {}) };
+  soundOn = s.soundOn;
+  bgmOn = s.bgmOn;
+  sfxOn = s.sfxOn;
+  bgmVol = s.bgmVol;
+  sfxVol = s.sfxVol;
+  vibrateOn = s.vibrateOn;
+  bgmShuffle = s.bgmShuffle;
+  bgmIndex = Math.min(s.bgmIndex || 0, bgmPlaylist.length - 1);
+  syncAudioState();
+}
+
+function saveSettingsToStorage() {
+  saveData.settings = { soundOn, bgmOn, sfxOn, bgmVol, sfxVol, vibrateOn, bgmShuffle, bgmIndex };
+  saveData.boosters = { ...boosters };
+  persistSave();
+}
 
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.levels) saveData = parsed;
+      if (parsed && parsed.levels) {
+        saveData = {
+          currentLevel: parsed.currentLevel || 1,
+          unlockedLevel: parsed.unlockedLevel || 1,
+          coins: typeof parsed.coins === 'number' ? parsed.coins : 0,
+          threeStarBonus: !!parsed.threeStarBonus,
+          levels: parsed.levels || {},
+          boosters: { ...DEFAULT_BOOSTERS, ...(parsed.boosters || {}) },
+          settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+          stats: { ...DEFAULT_STATS, ...(parsed.stats || {}), achievements: { ...((parsed.stats && parsed.stats.achievements) || {}) } }
+        };
+        boosters = { ...saveData.boosters };
+      }
     }
   } catch (e) {}
+  applyLoadedSettings();
 }
 function persistSave() {
+  saveData.boosters = { ...boosters };
+  saveData.settings = { soundOn, bgmOn, sfxOn, bgmVol, sfxVol, vibrateOn, bgmShuffle, bgmIndex };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
 }
 function ensureLevelMeta(lvl) {
@@ -554,10 +917,19 @@ let grid = [];
 let rng = Math.random;
 let levelNum = 1, levelSeed = 0, levelStyle = 0;
 let score = 0, targetScore = 1500, stepsLeft = 20, maxSteps = 20;
+let targetColorIdx = 0, targetColorCount = 10, targetColorCleared = 0;
 let isBusy = false, levelCompleted = false;
 let activeBooster = null;
 let selectedCell = null, dragStart = null;
 let comboCount = 0;
+let isDailyChallenge = false;
+let lastInteractionTime = performance.now();
+let hintPair = null;
+
+function resetIdleHint() {
+  lastInteractionTime = performance.now();
+  hintPair = null;
+}
 
 let particles = [];
 let beams = [];
@@ -582,16 +954,31 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 
 /* ================= 初始化關卡 ================= */
-function startLevel(lvl, overrideSeed = null, overrideStyle = null) {
-  levelNum = Math.max(1, lvl);
-  saveData.currentLevel = levelNum;
-  const meta = ensureLevelMeta(levelNum);
-  if (overrideSeed !== null) meta.seed = overrideSeed >>> 0;
-  if (overrideStyle !== null) meta.style = overrideStyle % STYLES.length;
-  persistSave();
+function startDailyChallenge() {
+  closeModals();
+  const d = new Date();
+  const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const dailySeed = (Math.imul(key, 2654435761) ^ 0x9E3779B9) >>> 0;
+  const dailyStyle = dailySeed % STYLES.length;
+  startLevel(Math.max(3, saveData.unlockedLevel), dailySeed, dailyStyle, true);
+  setBanner(`📅 今日挑戰 (${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}) ｜ Seed: ${dailySeed}`);
+}
 
-  levelSeed = meta.seed;
-  levelStyle = meta.style;
+function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = false) {
+  levelNum = Math.max(1, lvl);
+  isDailyChallenge = dailyMode;
+  if (!dailyMode) {
+    saveData.currentLevel = levelNum;
+    const meta = ensureLevelMeta(levelNum);
+    if (overrideSeed !== null) meta.seed = overrideSeed >>> 0;
+    if (overrideStyle !== null) meta.style = overrideStyle % STYLES.length;
+    persistSave();
+    levelSeed = meta.seed;
+    levelStyle = meta.style;
+  } else {
+    levelSeed = (overrideSeed >>> 0);
+    levelStyle = (overrideStyle % STYLES.length);
+  }
   rng = mulberry32(levelSeed);
 
   const st = STYLES[levelStyle];
@@ -601,15 +988,24 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null) {
   maxSteps = Math.max(15, 24 - Math.floor(levelNum / 8));
   stepsLeft = maxSteps;
   targetScore = 1200 + (levelNum - 1) * 450;
+  // 炸顏色目標：按關卡隨機增加，MAX = 關數 + 5，終極 MAX = 300
+  targetColorIdx = Math.floor(rng() * CANDY_COLORS.length);
+  const maxColorGoal = Math.min(300, levelNum + 5);
+  const minColorGoal = Math.min(maxColorGoal, Math.max(5, Math.ceil(maxColorGoal * 0.6)));
+  targetColorCount = minColorGoal + Math.floor(rng() * (maxColorGoal - minColorGoal + 1));
+  targetColorCleared = 0;
+
   score = 0;
   levelCompleted = false;
   isBusy = false;
   activeBooster = null;
   selectedCell = null;
+  resetIdleHint();
   particles = []; beams = []; floatingTexts = []; fishes = [];
 
   grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   const iceChance = Math.min(0.45, 0.12 + levelNum * 0.015);
+  const lockPool = [];
 
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
@@ -626,15 +1022,53 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null) {
       );
       const hasIce = (levelNum >= 2 && rng() < iceChance) ? 1 : 0;
       grid[r][c] = {
-        active: true, color, special: 'none', ice: hasIce,
+        active: true, color, special: 'none', ice: hasIce, lock: 0,
         x: c, y: r, scaleX: 1, scaleY: 1, phase: rng() * Math.PI * 2
       };
+      if (hasIce === 0) lockPool.push({ r, c });
     }
   }
+
+  // 糖果鎖鏈數量上限：前20關最多1粒，21-30關最多2粒，每10關+1上限，最終MAX 20粒（皆隨機抽取）
+  const maxLocks = (levelNum <= 20) ? 1 : Math.min(20, 2 + Math.floor((levelNum - 21) / 10));
+  const lockCount = (levelNum < 2) ? 0 : (1 + Math.floor(rng() * maxLocks));
+  for (let i = 0; i < Math.min(lockCount, lockPool.length); i++) {
+    const idx = Math.floor(rng() * lockPool.length);
+    const pos = lockPool.splice(idx, 1)[0];
+    grid[pos.r][pos.c].lock = 2;
+  }
+
   if (!hasPossibleMove()) shuffleBoard(false);
+
+  // 3 星連勝獎勵：下一關隨機 1 粒普通糖果直接變成「彩色刷子（彩色炸彈）」
+  let appliedBonus = false;
+  if (saveData.threeStarBonus) {
+    saveData.threeStarBonus = false;
+    persistSave();
+    const candidates = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c].active && grid[r][c].special === 'none' && (grid[r][c].lock || 0) === 0) {
+          candidates.push({ r, c });
+        }
+      }
+    }
+    if (candidates.length > 0) {
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      grid[pick.r][pick.c].special = 'color';
+      grid[pick.r][pick.c].scaleX = 1.4;
+      grid[pick.r][pick.c].scaleY = 1.4;
+      spawnParticles(pick.c, pick.r, '#ffffff', 22);
+      playSpecialCreateSound();
+      appliedBonus = true;
+    }
+  }
+
   updateBoosterUI();
   updateHUD();
-  setBanner('2×2正方形=🐟果凍魚｜條紋+包裝=💥雙三行大爆炸');
+  setBanner(appliedBonus
+    ? '🌟 上關 3 星獎勵：開局隨機附贈 1 顆彩色炸彈（color）！'
+    : '2×2正方形=🐟果凍魚｜條紋+包裝=💥雙三行大爆炸');
 }
 
 function countIce() {
@@ -647,6 +1081,10 @@ function countIce() {
 
 function updateHUD() {
   document.getElementById('topLvlTxt').textContent = levelNum;
+  const cEl = document.getElementById('topCoinTxt');
+  if (cEl) cEl.textContent = saveData.coins || 0;
+  const scEl = document.getElementById('shopCoinVal');
+  if (scEl) scEl.textContent = saveData.coins || 0;
   const sEl = document.getElementById('stepsVal');
   sEl.textContent = stepsLeft;
   if (stepsLeft > 0) {
@@ -659,32 +1097,279 @@ function updateHUD() {
   document.getElementById('targetVal').textContent = targetScore;
   document.getElementById('scoreVal').textContent = score;
   document.getElementById('iceVal').textContent = countIce();
+  const tDot = document.getElementById('targetColorDot');
+  if (tDot && CANDY_COLORS[targetColorIdx]) tDot.style.background = CANDY_COLORS[targetColorIdx].main;
+  const ctv = document.getElementById('colorTargetVal');
+  if (ctv) {
+    ctv.textContent = `${Math.min(targetColorCleared, targetColorCount)}/${targetColorCount}`;
+    ctv.style.color = targetColorCleared >= targetColorCount ? '#51cf66' : '#ffffff';
+  }
   document.getElementById('styleVal').textContent = STYLES[levelStyle].name;
   document.getElementById('progFill').style.width = Math.min(100, (score / targetScore) * 100) + '%';
 }
 
 function setBanner(msg) {
-  document.getElementById('bannerTxt').textContent = msg;
+  const el = document.getElementById('bannerTxt');
+  el.textContent = msg;
+  el.classList.remove('banner-pop');
+  void el.offsetWidth;
+  el.classList.add('banner-pop');
+}
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function ensureStats() {
+  if (!saveData.stats) saveData.stats = { ...DEFAULT_STATS, achievements: {} };
+  if (!saveData.stats.achievements) saveData.stats.achievements = {};
+  return saveData.stats;
+}
+
+const ACHIEVEMENTS = [
+  { id: 'first_win', icon: '🎉', title: '初試啼聲', desc: '完成第 1 次過關', reward: 3, check: s => s.totalWins >= 1 },
+  { id: 'combo_5', icon: '🔥', title: '連擊大師', desc: '單回合達成 5 連擊或以上', reward: 5, check: s => s.maxCombo >= 5 },
+  { id: 'clear_200', icon: '💥', title: '爆糖達人', desc: '累積消除 200 粒糖果', reward: 5, check: s => s.totalCleared >= 200 },
+  { id: 'clear_1000', icon: '👑', title: '糖果爆破王', desc: '累積消除 1000 粒糖果', reward: 12, check: s => s.totalCleared >= 1000 },
+  { id: 'wins_10', icon: '🏅', title: '十關勇士', desc: '累積過關 10 次', reward: 8, check: s => s.totalWins >= 10 },
+  { id: 'score_10k', icon: '🚀', title: '破萬高分', desc: '單關分數突破 10,000 分', reward: 10, check: s => s.bestScore >= 10000 },
+  { id: 'checkin_3', icon: '📅', title: '每日常客', desc: '累積每日簽到 3 次', reward: 6, check: s => s.dailyCheckIns >= 3 }
+];
+
+function checkAchievements() {
+  const s = ensureStats();
+  let newlyUnlocked = [];
+  ACHIEVEMENTS.forEach(a => {
+    if (!s.achievements[a.id] && a.check(s)) {
+      s.achievements[a.id] = true;
+      saveData.coins = (saveData.coins || 0) + a.reward;
+      s.totalCoinsEarned = (s.totalCoinsEarned || 0) + a.reward;
+      newlyUnlocked.push(a);
+    }
+  });
+  if (newlyUnlocked.length > 0) {
+    persistSave();
+    playCoinSound();
+    spawnConfettiBurst(36);
+    const names = newlyUnlocked.map(x => `${x.icon}${x.title}(+${x.reward}🪙)`).join('、');
+    setBanner(`🏆 達成成就：${names}`);
+    updateHUD();
+  }
+}
+
+function openStatsModal() {
+  const s = ensureStats();
+  const gridEl = document.getElementById('statsGrid');
+  if (gridEl) {
+    gridEl.innerHTML = `
+      <div class="stat-card"><div class="stat-num">${s.totalWins || 0}</div><div class="stat-lbl">總過關次數</div></div>
+      <div class="stat-card"><div class="stat-num">${s.bestScore || 0}</div><div class="stat-lbl">單關最高分</div></div>
+      <div class="stat-card"><div class="stat-num">${s.maxCombo || 0}</div><div class="stat-lbl">最高連擊 (Combo)</div></div>
+      <div class="stat-card"><div class="stat-num">${s.totalCleared || 0}</div><div class="stat-lbl">累積消除糖果</div></div>
+      <div class="stat-card"><div class="stat-num">${s.totalCoinsEarned || 0}</div><div class="stat-lbl">累積獲得硬幣</div></div>
+      <div class="stat-card"><div class="stat-num">${s.dailyCheckIns || 0}</div><div class="stat-lbl">每日簽到天數</div></div>
+    `;
+  }
+  const achEl = document.getElementById('achList');
+  if (achEl) {
+    achEl.innerHTML = '';
+    ACHIEVEMENTS.forEach(a => {
+      const done = !!s.achievements[a.id];
+      const div = document.createElement('div');
+      div.className = 'ach-item' + (done ? ' unlocked' : '');
+      div.innerHTML = `
+        <div class="ach-left">
+          <span class="ach-icon">${a.icon}</span>
+          <div>
+            <div class="ach-title">${a.title}</div>
+            <div class="ach-desc">${a.desc}</div>
+          </div>
+        </div>
+        <span style="font-size:11px;font-weight:800;color:${done ? '#51cf66' : '#ffd43b'};">${done ? '✅ 已達成' : '🪙 +' + a.reward}</span>
+      `;
+      achEl.appendChild(div);
+    });
+  }
+  document.getElementById('statsModal').classList.add('open');
+}
+
+function updateDailyGiftBtn() {
+  const s = ensureStats();
+  const btn = document.getElementById('dailyGiftBtn');
+  if (!btn) return;
+  const claimed = s.lastCheckInDate === getTodayKey();
+  btn.textContent = claimed ? '✅' : '🎁';
+  btn.style.borderColor = claimed ? '' : '#ffd43b';
+}
+
+function openDailyCheckInModal() {
+  const s = ensureStats();
+  const claimed = s.lastCheckInDate === getTodayKey();
+  document.getElementById('dailyGiftIcon').textContent = claimed ? '✅' : '🎁';
+  document.getElementById('dailyDesc').innerHTML = claimed
+    ? `今日已經簽到領取過硬幣啦！<br>已累積簽到 <b>${s.dailyCheckIns || 0}</b> 天，聽日再嚟拎 3～5 粒硬幣！`
+    : `每日首次登入隨機贈送 <b>3～5 粒硬幣</b>！<br>目前已累積簽到 <b>${s.dailyCheckIns || 0}</b> 天`;
+  const btn = document.getElementById('claimDailyBtn');
+  btn.style.display = claimed ? 'none' : 'inline-block';
+  document.getElementById('dailyModal').classList.add('open');
+}
+
+function claimDailyCheckIn() {
+  const s = ensureStats();
+  const today = getTodayKey();
+  if (s.lastCheckInDate === today) {
+    closeModals();
+    return;
+  }
+  const reward = 3 + Math.floor(Math.random() * 3); // 3, 4, or 5
+  s.lastCheckInDate = today;
+  s.dailyCheckIns = (s.dailyCheckIns || 0) + 1;
+  s.totalCoinsEarned = (s.totalCoinsEarned || 0) + reward;
+  saveData.coins = (saveData.coins || 0) + reward;
+  persistSave();
+  playCoinSound();
+  playSpecialCreateSound();
+  triggerVibrate([25, 20, 45]);
+  spawnConfettiBurst(40);
+  updateHUD();
+  updateDailyGiftBtn();
+  document.getElementById('dailyGiftIcon').textContent = '🪙';
+  document.getElementById('dailyDesc').innerHTML = `簽到成功！獲得 <b style="color:#ffd43b;font-size:18px;">+${reward} 粒硬幣</b><br>目前共有 <b>${saveData.coins}</b> 粒硬幣`;
+  document.getElementById('claimDailyBtn').style.display = 'none';
+  setBanner(`🎁 每日簽到成功！獲得 +${reward} 硬幣`);
+  checkAchievements();
+}
+
+function spawnConfettiBurst(count = 45) {
+  const colors = ['#ff3e81', '#ffd43b', '#1ed760', '#1ca3ff', '#b84dff', '#ff8c00', '#ffffff'];
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 0.08 + Math.random() * 0.24;
+    particles.push({
+      x: COLS / 2 + (Math.random() - 0.5) * 2.5,
+      y: ROWS / 2 + (Math.random() - 0.5) * 1.5,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 0.08,
+      color: colors[i % colors.length],
+      size: 4 + Math.random() * 4,
+      life: 48 + Math.floor(Math.random() * 20),
+      confetti: true,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.3
+    });
+  }
 }
 
 /* ================= 局外 5 大道具 ================= */
 function updateBoosterUI() {
-  ['hammer', 'switch', 'bomb', 'brush', 'shuffle'].forEach(k => {
-    document.getElementById('cnt-' + k).textContent = boosters[k];
+  ['hammer', 'switch', 'bomb', 'brush', 'shuffle', 'firework'].forEach(k => {
+    const el = document.getElementById('cnt-' + k);
+    if (el) el.textContent = boosters[k] || 0;
     const btn = document.getElementById('b-' + k);
     if (btn) btn.classList.toggle('active', activeBooster === k);
   });
+  saveData.boosters = { ...boosters };
+  persistSave();
 }
 function refillBoosters() {
-  boosters = { hammer: 5, switch: 5, bomb: 5, brush: 5, shuffle: 5 };
+  boosters = { ...DEFAULT_BOOSTERS };
   updateBoosterUI();
   playTone(660, 'sine', 0.2, 0.15);
   setBanner('✨ 5 大道具已全部補滿！');
 }
+const SHOP_ITEMS = [
+  { key: 'shuffle', icon: '🔀', name: '免費洗牌', desc: '重排棋盤（+1 個）', price: 4 },
+  { key: 'hammer', icon: '🍭', name: '棒棒糖錘', desc: '單點敲碎/解鎖（+1 個）', price: 6 },
+  { key: 'switch', icon: '🖐️', name: '自由交換', desc: '強制交換相鄰兩格（+1 個）', price: 8 },
+  { key: 'bomb', icon: '💣', name: '範圍炸彈', desc: '引爆 3×3 範圍（+1 個）', price: 12 },
+  { key: 'brush', icon: '🎨', name: '彩色刷子', desc: '將糖果變成彩球（+1 個）', price: 16 },
+  { key: 'firework', icon: '🎆', name: '放煙花', desc: '全場大爆炸清場（+1 個）', price: 24 }
+];
+const BUNDLE_PRICE = 56;
+
+function openShopModal() {
+  renderShop();
+  document.getElementById('shopModal').classList.add('open');
+}
+function renderShop() {
+  const sc = document.getElementById('shopCoinVal');
+  if (sc) sc.textContent = saveData.coins || 0;
+  const list = document.getElementById('shopList');
+  if (!list) return;
+  list.innerHTML = '';
+  SHOP_ITEMS.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    const canBuy = (saveData.coins || 0) >= item.price;
+    row.innerHTML = `
+      <div class="shop-item-info">
+        <span class="shop-item-icon">${item.icon}</span>
+        <div>
+          <div class="shop-item-name">${item.name} <span style="color:var(--gold);font-size:11px;">(現有 ${boosters[item.key]})</span></div>
+          <div class="shop-item-desc">${item.desc}</div>
+        </div>
+      </div>
+      <button class="btn-pill btn-coin" ${canBuy ? '' : 'style="opacity:0.45;"'} onclick="buyBooster('${item.key}')">🪙 ${item.price}</button>
+    `;
+    list.appendChild(row);
+  });
+  const bundleRow = document.createElement('div');
+  bundleRow.className = 'shop-item shop-bundle';
+  const canBundle = (saveData.coins || 0) >= BUNDLE_PRICE;
+  bundleRow.innerHTML = `
+    <div class="shop-item-info">
+      <span class="shop-item-icon">🎁</span>
+      <div>
+        <div class="shop-item-name">6 大道具組合包</div>
+        <div class="shop-item-desc">各 +1 個（原價 70，慳 14 粒！）</div>
+      </div>
+    </div>
+    <button class="btn-pill btn-primary" ${canBundle ? '' : 'style="opacity:0.45;"'} onclick="buyBundle()">🪙 ${BUNDLE_PRICE}</button>
+  `;
+  list.appendChild(bundleRow);
+}
+function buyBooster(key) {
+  const item = SHOP_ITEMS.find(x => x.key === key);
+  if (!item) return;
+  if ((saveData.coins || 0) < item.price) {
+    playTone(170, 'sawtooth', 0.12, 0.1);
+    setBanner(`🪙 硬幣不足！購買「${item.name}」需要 ${item.price} 粒硬幣`);
+    return;
+  }
+  saveData.coins -= item.price;
+  boosters[key] = (boosters[key] || 0) + 1;
+  playCoinSound();
+  triggerVibrate([20, 15, 25]);
+  updateBoosterUI();
+  updateHUD();
+  renderShop();
+  setBanner(`🛒 已購買 ${item.icon} ${item.name} ×1！`);
+}
+function buyBundle() {
+  if ((saveData.coins || 0) < BUNDLE_PRICE) {
+    playTone(170, 'sawtooth', 0.12, 0.1);
+    setBanner(`🪙 硬幣不足！超值組合包需要 ${BUNDLE_PRICE} 粒硬幣`);
+    return;
+  }
+  saveData.coins -= BUNDLE_PRICE;
+  ['hammer', 'switch', 'bomb', 'brush', 'shuffle', 'firework'].forEach(k => {
+    boosters[k] = (boosters[k] || 0) + 1;
+  });
+  playCoinSound();
+  playSpecialCreateSound();
+  triggerVibrate([30, 20, 50]);
+  updateBoosterUI();
+  updateHUD();
+  renderShop();
+  setBanner('🎁 已購買 6 大道具各 +1 組合包！');
+}
+
 function selectBooster(type) {
   if (isBusy) return;
   if (boosters[type] <= 0) {
-    setBanner('道具數量不足！可在「關卡」選單免費補滿');
+    setBanner('道具數量不足！已為你打開硬幣道具商店 🛒');
+    openShopModal();
     return;
   }
   if (activeBooster === type) {
@@ -707,7 +1392,8 @@ function selectBooster(type) {
 function useShuffleBooster() {
   if (isBusy) return;
   if (boosters.shuffle <= 0) {
-    setBanner('洗牌道具不足！可在「關卡」選單免費補滿');
+    setBanner('洗牌道具不足！已為你打開硬幣道具商店 🛒');
+    openShopModal();
     return;
   }
   boosters.shuffle--;
@@ -716,6 +1402,35 @@ function useShuffleBooster() {
   shuffleBoard(true);
   playTone(520, 'triangle', 0.25, 0.15);
   setBanner('🔀 已免費重新洗牌！');
+}
+async function useFireworkBooster() {
+  if (isBusy || levelCompleted) return;
+  if ((boosters.firework || 0) <= 0) {
+    setBanner('煙花道具不足！已為你打開硬幣道具商店 🛒');
+    openShopModal();
+    return;
+  }
+  boosters.firework--;
+  activeBooster = null;
+  selectedCell = null;
+  resetIdleHint();
+  updateBoosterUI();
+  isBusy = true;
+  shakeTime = 30;
+  triggerVibrate([30, 20, 50, 30, 80]);
+  playComboSound(12, true);
+  addFloatingText(COLS / 2 - 0.5, ROWS / 2 - 0.5, '🎆 全場煙花大爆炸!!', '#ffd43b');
+  for (let i = 0; i < 4; i++) {
+    addShockwave(1 + Math.random() * (COLS - 2), 1 + Math.random() * (ROWS - 2), 3.4, CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)].light);
+  }
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].active) await triggerCell(r, c, true);
+    }
+  }
+  await settleAndCascade();
+  isBusy = false;
+  checkWinCondition();
 }
 
 /* ================= 觸控與滑鼠輸入 ================= */
@@ -731,6 +1446,7 @@ function getCellFromEvent(e) {
 
 canvas.addEventListener('pointerdown', async (e) => {
   if (isBusy || levelCompleted) return;
+  resetIdleHint();
   const cell = getCellFromEvent(e);
   if (!cell) return;
 
@@ -747,6 +1463,7 @@ canvas.addEventListener('pointerdown', async (e) => {
     boosters.bomb--; activeBooster = null; updateBoosterUI();
     isBusy = true;
     shakeTime = 14;
+    triggerVibrate([30, 20, 50]);
     addShockwave(cell.c, cell.r, 1.8, '#ff981a');
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++)
@@ -776,6 +1493,7 @@ canvas.addEventListener('pointerdown', async (e) => {
     }
   }
   selectedCell = { r: cell.r, c: cell.c };
+  playSelectSound();
   dragStart = { r: cell.r, c: cell.c, x: e.clientX, y: e.clientY };
 });
 
@@ -802,6 +1520,7 @@ window.addEventListener('pointerup', () => { dragStart = null; });
 function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
 
 async function animateSwap(a, b) {
+  playSwapSound();
   const cellA = grid[a.r][a.c], cellB = grid[b.r][b.c];
   const steps = 8;
   for (let i = 1; i <= steps; i++) {
@@ -820,6 +1539,12 @@ async function animateSwap(a, b) {
 }
 
 async function attemptSwap(a, b) {
+  resetIdleHint();
+  if ((grid[a.r][a.c].lock || 0) > 0 || (grid[b.r][b.c].lock || 0) > 0) {
+    playTone(160, 'square', 0.1, 0.08);
+    setBanner('🔒 糖果被鎖鏈鎖住！先喺隔離配對或爆破消 2 次解鎖');
+    return;
+  }
   isBusy = true;
   comboCount = 0;
   const isFreeSwitch = (activeBooster === 'switch');
@@ -867,6 +1592,7 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
   // 1. 雙彩色炸彈：全屏超級核爆
   if (s1 === 'color' && s2 === 'color') {
     shakeTime = 26;
+    triggerVibrate([30, 20, 50]);
     playComboSound(10, true);
     addFloatingText(b.c, b.r, '🌈 全屏超級核爆!', '#ffd43b');
     c1.special = 'none'; c2.special = 'none';
@@ -886,6 +1612,7 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
     grid[colorBombPos.r][colorBombPos.c].special = 'none';
     await triggerCell(colorBombPos.r, colorBombPos.c, true);
     shakeTime = 16;
+    triggerVibrate([30, 20, 50]);
     playComboSound(7, true);
     if (copySpecial === 'fish') addFloatingText(b.c, b.r, '🐟 全場果凍魚大軍出動!', '#69f0ff');
 
@@ -917,6 +1644,7 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
   if ((isStripe1 && s2 === 'wrap') || (s1 === 'wrap' && isStripe2)) {
     c1.special = 'none'; c2.special = 'none';
     shakeTime = 25;
+    triggerVibrate([30, 20, 50]);
     playComboSound(9, true);
     addFloatingText(b.c, b.r, '💥 雙三行超級大爆炸!!', '#ffd43b');
 
@@ -939,6 +1667,7 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
   if (isStripe1 && isStripe2) {
     c1.special = 'none'; c2.special = 'none';
     shakeTime = 16;
+    triggerVibrate([30, 20, 50]);
     playComboSound(6, true);
     beams.push({ x1: -0.5, y1: b.r, x2: COLS - 0.5, y2: b.r, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
     beams.push({ x1: b.c, y1: -0.5, x2: b.c, y2: ROWS - 0.5, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
@@ -951,6 +1680,7 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
   if (s1 === 'wrap' && s2 === 'wrap') {
     c1.special = 'none'; c2.special = 'none';
     shakeTime = 20;
+    triggerVibrate([30, 20, 50]);
     playComboSound(8, true);
     addShockwave(b.c, b.r, 2.8, '#ff981a');
     for (let dr = -2; dr <= 2; dr++)
@@ -1070,6 +1800,8 @@ function findAllMatches() {
 
 async function processMatches(matchData, preferredCoords = []) {
   comboCount++;
+  const _st = ensureStats();
+  if (comboCount > (_st.maxCombo || 0)) _st.maxCombo = comboCount;
   playComboSound(comboCount, false);
   if (comboCount >= 3) {
     const words = ['', '', '', '✨ 連擊好波!', '🔥 精彩絕倫!', '⚡ 勢不可擋!', '👑 神級連消!'];
@@ -1119,7 +1851,7 @@ async function processMatches(matchData, preferredCoords = []) {
       cell.scaleX = 1.4;
       cell.scaleY = 1.4;
       spawnParticles(sp.c, sp.r, '#ffd43b', 16);
-      if (sp.special === 'fish') playTone(680, 'sine', 0.22, 0.14);
+      playSpecialCreateSound();
     }
   }
 }
@@ -1129,6 +1861,15 @@ async function triggerCell(r, c, forceClear) {
   if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
   const cell = grid[r][c];
   if (!cell || !cell.active || cell.cleared) return;
+
+  if ((cell.lock || 0) > 0) {
+    cell.lock--;
+    addScore(80, c, r);
+    spawnParticles(c, r, '#cbd5e1', 10);
+    playUnlockSound(cell.lock === 0);
+    addFloatingText(c, r, cell.lock === 0 ? '🔓 解鎖!' : '⛓️ -1', '#e2e8f0');
+    return;
+  }
 
   cell.cleared = true;
   const sp = cell.special;
@@ -1140,6 +1881,8 @@ async function triggerCell(r, c, forceClear) {
     addScore(120, c, r);
     spawnParticles(c, r, '#a6ecff', 12);
   }
+  if (col === targetColorIdx) targetColorCleared++;
+  ensureStats().totalCleared = (ensureStats().totalCleared || 0) + 1;
   addScore(60 * comboCount, c, r);
   spawnParticles(c, r, CANDY_COLORS[col].main, 10);
 
@@ -1233,8 +1976,10 @@ async function settleAndCascade() {
       for (let idx = 0; idx < activeRows.length; idx++) {
         const targetR = activeRows[idx];
         const existingIce = grid[targetR][c].ice || 0;
+        const existingLock = grid[targetR][c].lock || 0;
         const item = survivors[idx];
         item.ice = existingIce;
+        item.lock = existingLock;
         item.cleared = false;
         grid[targetR][c] = item;
       }
@@ -1265,6 +2010,7 @@ async function settleAndCascade() {
       for (let r = 0; r < ROWS; r++)
         for (let c = 0; c < COLS; c++)
           if (grid[r][c].active) { grid[r][c].x = c; grid[r][c].y = r; }
+      playLandSound();
     }
 
     updateHUD();
@@ -1284,24 +2030,31 @@ async function settleAndCascade() {
   }
 }
 
-function hasPossibleMove() {
+function findHintPair() {
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      if (!grid[r][c].active) continue;
-      if (grid[r][c].special === 'color') return true;
+      const a = grid[r][c];
+      if (!a || !a.active || (a.lock || 0) > 0) continue;
       for (const [dr, dc] of [[0, 1], [1, 0]]) {
         const nr = r + dr, nc = c + dc;
-        if (nr < ROWS && nc < COLS && grid[nr][nc].active) {
-          if (grid[r][c].special !== 'none' && grid[nr][nc].special !== 'none') return true;
-          const tmp = grid[r][c]; grid[r][c] = grid[nr][nc]; grid[nr][nc] = tmp;
+        if (nr < ROWS && nc < COLS) {
+          const b = grid[nr][nc];
+          if (!b || !b.active || (b.lock || 0) > 0) continue;
+          if (a.special === 'color' || b.special === 'color') return [{ r, c }, { r: nr, c: nc }];
+          if (a.special !== 'none' && b.special !== 'none') return [{ r, c }, { r: nr, c: nc }];
+          grid[r][c] = b; grid[nr][nc] = a;
           const ok = findAllMatches().groups.length > 0;
-          grid[nr][nc] = grid[r][c]; grid[r][c] = tmp;
-          if (ok) return true;
+          grid[r][c] = a; grid[nr][nc] = b;
+          if (ok) return [{ r, c }, { r: nr, c: nc }];
         }
       }
     }
   }
-  return false;
+  return null;
+}
+
+function hasPossibleMove() {
+  return findHintPair() !== null;
 }
 
 function shuffleBoard(allowMatch) {
@@ -1342,44 +2095,99 @@ function addShockwave(c, r, maxR, color) {
   beams.push({ type: 'ring', x: c + 0.5, y: r + 0.5, r: 0.2, maxR, color, life: 18 });
 }
 function addFloatingText(c, r, text, color = '#fff') {
-  floatingTexts.push({ x: c + 0.5, y: r + 0.2, text, color, life: 48, big: true });
+  floatingTexts.push({ x: c + 0.5, y: r + 0.2, text, color, life: 48, maxLife: 48, big: true });
 }
 
-function checkWinCondition() {
+async function checkWinCondition() {
   if (levelCompleted) return;
-  if (score >= targetScore && countIce() === 0) {
+  if (score >= targetScore && countIce() === 0 && targetColorCleared >= targetColorCount) {
     levelCompleted = true;
+    const leftoverSteps = stepsLeft;
+
+    // 過關剩餘步數變煙花 Bonus Time！
+    if (leftoverSteps > 0) {
+      isBusy = true;
+      setBanner(`🎆 Bonus Time！剩餘 ${leftoverSteps} 步變煙花加分！`);
+      addFloatingText(COLS / 2 - 0.5, ROWS / 2 - 0.5, '🎆 BONUS TIME!', '#ffd43b');
+      await sleep(320);
+      const maxVisualSteps = Math.min(leftoverSteps, 12);
+      for (let i = 0; i < maxVisualSteps; i++) {
+        stepsLeft = Math.max(0, stepsLeft - 1);
+        const pool = [];
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (grid[r][c].active && !grid[r][c].cleared) pool.push({ r, c });
+          }
+        }
+        const pick = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : { r: Math.floor(Math.random() * ROWS), c: Math.floor(Math.random() * COLS) };
+        addScore(200, pick.c, pick.r);
+        shakeTime = Math.max(shakeTime, 7);
+        spawnParticles(pick.c, pick.r, CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)].main, 16);
+        addShockwave(pick.c, pick.r, 1.5, '#ffd43b');
+        playTone(440 + i * 55, 'triangle', 0.14, 0.14, 0);
+        triggerVibrate([18]);
+        updateHUD();
+        await sleep(140);
+      }
+      if (leftoverSteps > maxVisualSteps) {
+        addScore((leftoverSteps - maxVisualSteps) * 200, COLS / 2 - 0.5, ROWS / 2 - 0.5);
+        stepsLeft = 0;
+        updateHUD();
+      }
+      isBusy = false;
+    }
+
     let starsEarned = 0;
-    if (stepsLeft > 0) {
-      if (stepsLeft >= Math.ceil(maxSteps * 0.35) || score >= targetScore * 1.45) starsEarned = 3;
-      else if (stepsLeft >= 3 || score >= targetScore * 1.2) starsEarned = 2;
+    if (leftoverSteps > 0) {
+      if (leftoverSteps >= Math.ceil(maxSteps * 0.35) || score >= targetScore * 1.45) starsEarned = 3;
+      else if (leftoverSteps >= 3 || score >= targetScore * 1.2) starsEarned = 2;
       else starsEarned = 1;
     }
 
-    const meta = ensureLevelMeta(levelNum);
-    if (starsEarned > meta.stars) meta.stars = starsEarned;
-    if (levelNum + 1 > saveData.unlockedLevel) saveData.unlockedLevel = levelNum + 1;
+    const coinsEarned = isDailyChallenge ? 10 : Math.min(10, levelNum);
+    saveData.coins = (saveData.coins || 0) + coinsEarned;
+    const st = ensureStats();
+    st.totalWins = (st.totalWins || 0) + 1;
+    st.totalCoinsEarned = (st.totalCoinsEarned || 0) + coinsEarned;
+    if (score > (st.bestScore || 0)) st.bestScore = score;
+    if (starsEarned === 3) saveData.threeStarBonus = true;
+    if (!isDailyChallenge) {
+      const meta = ensureLevelMeta(levelNum);
+      if (starsEarned > meta.stars) meta.stars = starsEarned;
+      if (levelNum + 1 > saveData.unlockedLevel) saveData.unlockedLevel = levelNum + 1;
+    }
     persistSave();
+    updateHUD();
+    checkAchievements();
 
-    /*
-    playTone(523, 'triangle', 0.15, 0.15, 0);
-    playTone(659, 'triangle', 0.15, 0.15, 0.1);
-    playTone(784, 'triangle', 0.3, 0.18, 0.2);
-    */
-    if (soundOn) {
+    spawnConfettiBurst(starsEarned === 3 ? 65 : 35);
+    triggerVibrate([30, 20, 50]);
+
+    if (soundOn && sfxOn) {
       bgmAudio.pause();
       winAudio.currentTime = 0;
-      winAudio.play().catch(() => {});
+      winAudio.volume = sfxVol;
       winAudio.onended = () => {
-        if (soundOn) bgmAudio.play().catch(() => {});
+        if (soundOn && bgmOn) bgmAudio.play().catch(() => {});
       };
-    }    
+      winAudio.play().catch(() => {
+        playWinFallbackTone();
+        setTimeout(() => { if (soundOn && bgmOn) bgmAudio.play().catch(() => {}); }, 600);
+      });
+    }
 
-    document.getElementById('winTitle').textContent = `🎉 第 ${levelNum} 關過關！`;
+    const bonusMsg = (starsEarned === 3) ? `
+🌟 3 星連勝獎勵已啟動：下一關開局隨機附贈 1 顆彩色炸彈！` : '';
+    const extraMsg = (leftoverSteps > 0) ? `
+🎆 剩餘 ${leftoverSteps} 步變煙花，額外 +${leftoverSteps * 200} 分！` : '';
+    document.getElementById('winTitle').textContent = isDailyChallenge ? `🎉 今日挑戰完成！` : `🎉 第 ${levelNum} 關過關！`;
     document.getElementById('winStars').textContent = starsEarned > 0 ? '⭐'.repeat(starsEarned) + '☆'.repeat(3 - starsEarned) : '☆☆☆';
-    document.getElementById('winDesc').textContent = starsEarned > 0
-      ? `限步內達成目標（剩餘 ${stepsLeft} 步），獲得 ${starsEarned} 顆大星！`
-      : `已超過限制步數，本關無星，但已為你解鎖第 ${levelNum + 1} 關！隨時可重玩刷大星。`;
+    document.getElementById('winDesc').textContent = (starsEarned > 0
+      ? `限步內達成目標（剩餘 ${leftoverSteps} 步），獲得 ${starsEarned} 顆大星！`
+      : `已超過限制步數，本關無星，但已為你解鎖第 ${levelNum + 1} 關！隨時可重玩刷大星。`)
+      + extraMsg
+      + `
+🪙 獲得 +${coinsEarned} 硬幣（目前共有 ${saveData.coins} 粒）` + bonusMsg;
     document.getElementById('winModal').classList.add('open');
   }
 }
@@ -1730,11 +2538,77 @@ function renderLoop(now = 0) {
     ctx.stroke();
   }
 
-  // 繪製靜態/下落糖果
+  // 5 秒無操作自動提示一對可交換糖果
+  if (!isBusy && !levelCompleted && (now - lastInteractionTime > 5000)) {
+    if (!hintPair) hintPair = findHintPair();
+    if (hintPair) {
+      const pulse = 0.55 + Math.sin(now * 0.008) * 0.45;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 212, 59, ${pulse})`;
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = '#ffd43b';
+      ctx.shadowBlur = 12;
+      for (const h of hintPair) {
+        ctx.beginPath();
+        ctx.roundRect(h.c * cellSize + 3, h.r * cellSize + 3, cellSize - 6, cellSize - 6, 11);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 繪製靜態/下落糖果與鎖鏈障礙物
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cell = grid[r][c];
-      if (cell && cell.active && !cell.cleared) drawCandy(cell, cellSize, now);
+      if (cell && cell.active && !cell.cleared) {
+        drawCandy(cell, cellSize, now);
+        if ((cell.lock || 0) > 0) {
+          const lx = c * cellSize + 4, ly = r * cellSize + 4, ls = cellSize - 8;
+          const mcx = (c + 0.5) * cellSize, mcy = (r + 0.5) * cellSize;
+          ctx.save();
+          // 雙層暗銅外邊 + 金色交叉鐵鏈，與淡藍冰層一眼分開
+          ctx.strokeStyle = 'rgba(60, 28, 8, 0.85)';
+          ctx.lineWidth = cell.lock >= 2 ? 6.2 : 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lx, ly); ctx.lineTo(lx + ls, ly + ls);
+          ctx.moveTo(lx + ls, ly); ctx.lineTo(lx, ly + ls);
+          ctx.stroke();
+
+          ctx.strokeStyle = cell.lock >= 2 ? '#ffb703' : '#d99b26';
+          ctx.lineWidth = cell.lock >= 2 ? 3.2 : 2.2;
+          ctx.setLineDash(cell.lock >= 2 ? [6, 3] : [4, 5]);
+          ctx.beginPath();
+          ctx.moveTo(lx, ly); ctx.lineTo(lx + ls, ly + ls);
+          ctx.moveTo(lx + ls, ly); ctx.lineTo(lx, ly + ls);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 中央立體小鎖頭（鎖環 + 鎖身 + 層數）
+          const pr = cellSize * 0.17;
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(mcx, mcy - pr * 0.5, pr * 0.62, Math.PI, 0, false);
+          ctx.stroke();
+
+          ctx.fillStyle = cell.lock >= 2 ? '#6c340b' : '#8c5319';
+          ctx.strokeStyle = '#ffd43b';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(mcx - pr, mcy - pr * 0.45, pr * 2, pr * 1.65, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff3b0';
+          ctx.font = '900 11px system-ui';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(cell.lock), mcx, mcy + pr * 0.42);
+          ctx.restore();
+        }
+      }
     }
   }
 
@@ -1801,12 +2675,22 @@ function renderLoop(now = 0) {
     if (b.life <= 0) beams.splice(i, 1);
   }
 
-  // 爆破粒子與氣泡
+  // 爆破粒子、氣泡與七彩紙碎彩帶
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.x += p.vx; p.y += p.vy; p.life--;
-    ctx.globalAlpha = Math.max(0, p.life / 24);
-    if (p.bubble) {
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.confetti) { p.vy += 0.008; p.rot += p.vrot; }
+    p.life--;
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life / (p.confetti ? 32 : 24)));
+    if (p.confetti) {
+      ctx.save();
+      ctx.translate(p.x * cellSize, p.y * cellSize);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size * 0.6, -p.size * 0.3, p.size * 1.2, p.size * 0.6);
+      ctx.restore();
+    } else if (p.bubble) {
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -1822,17 +2706,23 @@ function renderLoop(now = 0) {
   }
   ctx.globalAlpha = 1;
 
-  // 飄浮分數與連擊字
+  // 飄浮分數與彈性放大連擊字
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
-    ft.y -= 0.025; ft.life--;
+    ft.y -= 0.024; ft.life--;
+    const age = (ft.maxLife || 28) - ft.life;
+    const popScale = ft.big ? (age < 6 ? 0.6 + (age / 6) * 0.65 : Math.max(1, 1.25 - (age - 6) * 0.03)) : 1;
+    ctx.save();
     ctx.globalAlpha = Math.max(0, ft.life / 28);
+    ctx.translate(ft.x * cellSize, ft.y * cellSize);
+    ctx.scale(popScale, popScale);
     ctx.font = ft.big ? '900 18px system-ui' : '800 13px system-ui';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.fillText(ft.text, ft.x * cellSize + 1.5, ft.y * cellSize + 1.5);
+    ctx.fillText(ft.text, 1.5, 1.5);
     ctx.fillStyle = ft.color || '#ffd43b';
-    ctx.fillText(ft.text, ft.x * cellSize, ft.y * cellSize);
+    ctx.fillText(ft.text, 0, 0);
+    ctx.restore();
     if (ft.life <= 0) floatingTexts.splice(i, 1);
   }
   ctx.globalAlpha = 1;
@@ -1845,6 +2735,10 @@ function renderLoop(now = 0) {
 loadSave();
 resizeCanvas();
 startLevel(saveData.currentLevel || 1);
+updateDailyGiftBtn();
+if (ensureStats().lastCheckInDate !== getTodayKey()) {
+  setTimeout(() => openDailyCheckInModal(), 500);
+}
 requestAnimationFrame(renderLoop);
 </script>
 </body>
