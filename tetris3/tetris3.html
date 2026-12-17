@@ -2,212 +2,487 @@
 <html lang="zh-HK">
 <head>
 	<meta charset="UTF-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<meta name="apple-mobile-web-app-title" content="俄羅斯方塊">
+	<meta name="theme-color" content="#070b14">
 	<link rel="manifest" href="manifest.json">
 	<title>俄羅斯方塊 Tetris</title>
 	<style>
-		* { margin: 0; padding: 0; box-sizing: border-box; }
-		body {
-			background: #0d0d0d;
-			color: #fff;
-			font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
-			min-height: 100vh;
-			display: flex;
-			justify-content: center;     /* 改用 flex 置中 */
-			align-items: flex-start;
-			padding: 12px 8px;
-			overflow-x: hidden;
-			-webkit-tap-highlight-color: transparent;
-		}		
-
-		/* === 遊戲容器：改為可縮放 === */
-		#game-container {
-			width: 100%;
-			max-width: 400px;           /* 原始設計寬度 */
-			margin: 0 auto;
-			transform-origin: top center;
-			transition: transform 0.2s ease; /* 平滑縮放 */
+		:root {
+			--bg-deep: #070b14;
+			--panel-bg: rgba(15, 23, 42, 0.72);
+			--card-bg: rgba(30, 41, 59, 0.75);
+			--border-soft: rgba(148, 163, 184, 0.22);
+			--accent-cyan: #22d3ee;
+			--accent-pink: #f43f5e;
+			--accent-amber: #f59e0b;
+			--accent-emerald: #10b981;
+			--text-main: #f8fafc;
+			--text-muted: #94a3b8;
 		}
 
-		/* === 上方資訊列 === */
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+
+		html, body {
+			width: 100%;
+			height: 100dvh;
+			overflow: hidden;
+			background:
+				radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.16), transparent 42%),
+				radial-gradient(circle at 82% 85%, rgba(168, 85, 247, 0.18), transparent 45%),
+				linear-gradient(160deg, #070b14 0%, #0f172a 55%, #13112b 100%);
+			color: var(--text-main);
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang HK', 'Noto Sans TC', sans-serif;
+			-webkit-tap-highlight-color: transparent;
+			user-select: none;
+			-webkit-user-select: none;
+			touch-action: manipulation;
+		}
+
+		body {
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			padding:
+				max(8px, env(safe-area-inset-top))
+				max(8px, env(safe-area-inset-right))
+				max(10px, env(safe-area-inset-bottom))
+				max(8px, env(safe-area-inset-left));
+		}
+
+		/* === 遊戲容器：自動依闊度與高度縮放 === */
+		#game-container {
+			width: 400px;
+			transform-origin: center center;
+			transition: transform 0.2s ease;
+			will-change: transform;
+		}
+
+		#game {
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		/* === 上方玻璃擬態資訊列 === */
 		#top-panel {
 			width: 100%;
-			max-width: 400px;
-			background: #1a1a1a;
-			border: 3px solid #333;
-			border-bottom: none;
-			border-radius: 14px 14px 0 0;
-			padding: 6px 14px;
-			justify-content: space-between;
-			align-items: center;
-			gap: 12px;
+			background: var(--panel-bg);
+			backdrop-filter: blur(12px);
+			-webkit-backdrop-filter: blur(12px);
+			border: 1px solid var(--border-soft);
+			border-radius: 18px;
+			padding: 10px;
+			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 		}
+
 		#info {
-			display: flex; justify-content: space-between; align-items: center;
-			gap: 10px; margin: 0 0 8px 0; font-size: 0.95em; font-weight: bold;
-		}
-		#score-item {
-			flex: 2; background: #222; padding: 6px 16px; border-radius: 6px;
-			text-align: center; min-width: 120px;
-		}
-		#level-item {
-			flex: 1; background: #222; padding: 6px 12px; border-radius: 6px;
-			text-align: center; min-width: 70px;
-		}
-		#next-item {                                     /* ← 新增 */
-			flex: 1; background: #222; padding: 4px 8px; border-radius: 6px;
-			text-align: center; min-width: 70px; position: relative;
-		}
-		#next-canvas {                                   /* ← 新增 */
-			width: 60px; height: 40px; display: block; margin: 0 auto;
-			image-rendering: pixelated; image-rendering: crisp-edges;
-		}
-		.info-label { 
-			opacity: 0.8; font-weight: normal;
-		}
-		#score, #level {
-			font-weight: bold; font-size: 1.1em;
-		}
-		#restart-btn-top {
-			background: #e91e63;
-			color: white;
-			border: none;
-			border-radius: 10px;
-			width: 48px;
-			height: 48px;
-			font-size: 1.5rem;
-			cursor: pointer;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			box-shadow: 0 2px 6px rgba(233,30,99,0.3);
-			transition: all 0.15s ease;
-		}
-		#restart-btn-top:active {
-			transform: scale(0.92);
-			box-shadow: 0 1px 3px rgba(233,30,99,0.4);
+			display: grid;
+			grid-template-columns: 1.35fr 0.75fr 0.85fr auto;
+			align-items: stretch;
+			gap: 8px;
 		}
 
-		/* === 遊戲畫布 === */
-		#game-canvas {
-			width: 100%;
-			max-width: 400px;
-			background: #111;
-			border: 3px solid #333;
-			border-top: none;
-			border-radius: 0 0 14px 14px;
-			image-rendering: pixelated;
-			image-rendering: crisp-edges;
-			touch-action: none;
-			box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-		}
-
-		/* === 下方控制列（一行）=== */
-		#bottom-panel {
-			width: 100%;
-			max-width: 400px;
-			margin-top: 16px;
-		}
-		#controls {
+		.info-item {
+			background: var(--card-bg);
+			border: 1px solid rgba(255, 255, 255, 0.07);
+			border-radius: 12px;
+			padding: 6px 8px;
 			display: flex;
-			justify-content: space-between;
-			gap: 10px;
-			padding: 0 6px;
-		}
-		.ctrl-btn {
-			flex: 1;
-			background: #00bcd4;
-			color: #000;
-			border: none;
-			border-radius: 16px;
-			height: 62px;
-			font-size: 2rem;
-			font-weight: bold;
-			cursor: pointer;
-			display: flex;
-			align-items: center;
+			flex-direction: column;
 			justify-content: center;
-			box-shadow: 0 3px 8px rgba(0,188,212,0.25);
-			transition: all 0.15s ease;
+			align-items: center;
+			text-align: center;
 			min-width: 0;
 		}
+
+		.info-label {
+			font-size: 0.68rem;
+			letter-spacing: 0.08em;
+			color: var(--text-muted);
+			margin-bottom: 2px;
+		}
+
+		#score, #level {
+			font-weight: 800;
+			font-size: 1.25rem;
+			line-height: 1.1;
+			font-variant-numeric: tabular-nums;
+		}
+
+		#score {
+			background: linear-gradient(90deg, #67e8f9, #a78bfa);
+			-webkit-background-clip: text;
+			background-clip: text;
+			color: transparent;
+		}
+
+		#best-wrap, #lines-wrap {
+			margin-top: 2px;
+			font-size: 0.64rem;
+			color: var(--text-muted);
+			font-variant-numeric: tabular-nums;
+		}
+
+		#next-item {
+			padding: 4px 6px;
+		}
+
+		#next-canvas {
+			width: 56px;
+			height: 44px;
+			display: block;
+			margin: 0 auto;
+		}
+
+		.top-actions {
+			display: grid;
+			grid-template-columns: repeat(2, 34px);
+			gap: 5px;
+			align-content: center;
+		}
+
+		.icon-btn {
+			width: 34px;
+			height: 30px;
+			border: 1px solid rgba(255, 255, 255, 0.14);
+			border-radius: 10px;
+			color: #fff;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+		}
+
+		.icon-btn:active {
+			transform: scale(0.92);
+		}
+
+		#restart-btn-top {
+			background: linear-gradient(135deg, #f43f5e, #e11d48);
+			box-shadow: 0 4px 12px rgba(244, 63, 94, 0.32);
+		}
+
+		#fullscreen-btn {
+			background: linear-gradient(135deg, #334155, #1e293b);
+			box-shadow: 0 4px 12px rgba(15, 23, 42, 0.4);
+		}
+
+		#fullscreen-btn.is-fullscreen {
+			background: linear-gradient(135deg, #0ea5e9, #0284c7);
+		}
+
+		#sfx-btn, #bgm-btn {
+			background: linear-gradient(135deg, #334155, #1e293b);
+			box-shadow: 0 4px 12px rgba(15, 23, 42, 0.4);
+		}
+
+		#sfx-btn.is-on {
+			background: linear-gradient(135deg, #10b981, #059669);
+		}
+
+		#bgm-btn.is-on {
+			background: linear-gradient(135deg, #8b5cf6, #6366f1);
+		}
+
+		.icon-btn.is-muted {
+			opacity: 0.62;
+		}
+
+		#bgm-bar {
+			margin-top: 8px;
+			padding: 5px 10px;
+			border-radius: 10px;
+			background: rgba(15, 23, 42, 0.62);
+			border: 1px solid rgba(148, 163, 184, 0.16);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			font-size: 0.72rem;
+			color: var(--text-muted);
+		}
+
+		#bgm-track-info {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			min-width: 0;
+		}
+
+		#bgm-dot {
+			width: 7px;
+			height: 7px;
+			border-radius: 50%;
+			background: #64748b;
+			flex-shrink: 0;
+			transition: background 0.2s ease, box-shadow 0.2s ease;
+		}
+
+		#bgm-dot.playing {
+			background: #a78bfa;
+			box-shadow: 0 0 8px rgba(167, 139, 250, 0.85);
+		}
+
+		#bgm-track-name {
+			color: #e2e8f0;
+			font-weight: 600;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		#bgm-track-controls {
+			display: flex;
+			align-items: center;
+			gap: 5px;
+			flex-shrink: 0;
+		}
+
+		.track-btn {
+			border: 1px solid rgba(148, 163, 184, 0.22);
+			background: rgba(30, 41, 59, 0.85);
+			color: #cbd5e1;
+			border-radius: 7px;
+			padding: 2px 8px;
+			font-size: 0.68rem;
+			font-weight: 600;
+			cursor: pointer;
+			transition: transform 0.1s ease, background 0.15s ease;
+		}
+
+		.track-btn:active {
+			transform: scale(0.94);
+			background: rgba(99, 102, 241, 0.45);
+		}
+
+		/* === 遊戲畫布外框與覆蓋層 === */
+		#board-wrap {
+			position: relative;
+			border-radius: 18px;
+			padding: 4px;
+			background: linear-gradient(145deg, rgba(56, 189, 248, 0.35), rgba(168, 85, 247, 0.25), rgba(255, 255, 255, 0.08));
+			box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+		}
+
+		#game-canvas {
+			width: 100%;
+			height: auto;
+			display: block;
+			border-radius: 14px;
+			background: #090d16;
+			touch-action: none;
+		}
+
+		#overlay {
+			position: absolute;
+			inset: 4px;
+			border-radius: 14px;
+			background: rgba(7, 11, 20, 0.78);
+			backdrop-filter: blur(8px);
+			-webkit-backdrop-filter: blur(8px);
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			gap: 14px;
+			padding: 20px;
+			text-align: center;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.2s ease;
+		}
+
+		#overlay.visible {
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		#overlay-title {
+			font-size: 1.75rem;
+			font-weight: 800;
+			letter-spacing: 0.04em;
+		}
+
+		#overlay-subtitle {
+			font-size: 1rem;
+			color: #cbd5e1;
+			font-variant-numeric: tabular-nums;
+		}
+
+		#overlay-btn {
+			padding: 12px 28px;
+			border: none;
+			border-radius: 999px;
+			background: linear-gradient(135deg, #22d3ee, #6366f1);
+			color: #fff;
+			font-size: 1rem;
+			font-weight: 700;
+			cursor: pointer;
+			box-shadow: 0 8px 24px rgba(34, 211, 238, 0.35);
+			transition: transform 0.12s ease;
+		}
+
+		#overlay-btn:active {
+			transform: scale(0.95);
+		}
+
+		/* === 下方控制列 === */
+		#bottom-panel {
+			width: 100%;
+		}
+
+		#controls {
+			display: grid;
+			grid-template-columns: repeat(6, 1fr);
+			gap: 8px;
+		}
+
+		.ctrl-btn {
+			height: 58px;
+			border: 1px solid rgba(255, 255, 255, 0.14);
+			border-radius: 16px;
+			background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+			color: var(--accent-cyan);
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+			transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+		}
+
 		.ctrl-btn:active {
-			background: #00e5ff;
-			transform: translateY(2px);
-			box-shadow: 0 1px 4px rgba(0,188,212,0.3);
+			transform: translateY(2px) scale(0.96);
+			background: linear-gradient(180deg, rgba(34, 211, 238, 0.25), rgba(14, 116, 144, 0.35));
+			box-shadow: 0 2px 8px rgba(34, 211, 238, 0.25);
 		}
+
+		#rotate { color: #c084fc; }
+		#harddrop { color: #fb7185; }
+
 		#pause-btn {
-			background: #ff9800;
-			flex: 1.1;
-			font-size: 2.1rem;
+			color: #fff;
+			background: linear-gradient(135deg, #f59e0b, #d97706);
+			box-shadow: 0 6px 16px rgba(245, 158, 11, 0.28);
 		}
+
 		#pause-btn.paused {
-			background: #4caf50;
-		}
-		#pause-btn:active {
-			background: #ffb74d;
-		}
-		#pause-btn.paused:active {
-			background: #66bb6a;
+			background: linear-gradient(135deg, #10b981, #059669);
+			box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
 		}
 
-		/* === 手機垂直優化 === */
+		.icon-svg {
+			width: 22px;
+			height: 22px;
+			display: block;
+		}
+
+		.icon-svg-sm {
+			width: 16px;
+			height: 16px;
+			display: block;
+		}
+
 		@media (max-width: 480px) {
-			body { padding: 10px 6px; }
-			#top-panel { padding: 10px 12px; gap: 10px; }
-			.info-item { padding: 7px 12px; }
-			.info-label { font-size: 0.7rem; }
-			#score, #level { font-size: 1.15rem; }
-			#restart-btn-top { width: 44px; height: 44px; font-size: 1.4rem; }
-			#next-canvas { width: 56px; height: 56px; }               /* ← 手機縮小 */
-			#controls { gap: 8px; }
-			.ctrl-btn { height: 58px; font-size: 1.9rem; border-radius: 14px; }
-			#pause-btn { font-size: 2rem; }
-		}
-
-		@media (max-width: 360px) {
-			.info-label { font-size: 0.65rem; }
-			#score, #level { font-size: 1.1rem; }
-			.ctrl-btn { height: 54px; font-size: 1.75rem; }
-			#next-canvas { width: 52px; height: 52px; }
+			#top-panel { padding: 8px; }
+			.ctrl-btn { height: 54px; border-radius: 14px; }
 		}
 	</style>
 </head>
 <body>
-	<!-- 包一層容器，用來縮放 -->
 	<div id="game-container">
-	<div id="game">
-		<!-- 最上方：分數佔更多空間 + 新增「下一個」格子 -->
-		<div id="top-panel">
-			<div id="info">
-				<div id="score-item" class="info-item">
-					<span class="info-label">分數</span><span id="score">0</span>
+		<div id="game">
+			<!-- 最上方：分數、等級、下一個、重新開始與全畫面 -->
+			<div id="top-panel">
+				<div id="info">
+					<div id="score-item" class="info-item">
+						<span class="info-label">分數</span>
+						<span id="score">0</span>
+						<span id="best-wrap">最高 <span id="best-score">0</span></span>
+					</div>
+					<div id="level-item" class="info-item">
+						<span class="info-label">等級</span>
+						<span id="level">1</span>
+						<span id="lines-wrap">消行 <span id="lines">0</span></span>
+					</div>
+					<div id="next-item" class="info-item">
+						<span class="info-label">下一個</span>
+						<canvas id="next-canvas" width="80" height="64"></canvas>
+					</div>
+					<div class="top-actions">
+						<button id="restart-btn-top" class="icon-btn" title="重新開始" aria-label="重新開始">
+							<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+							</svg>
+						</button>
+						<button id="fullscreen-btn" class="icon-btn" title="全畫面" aria-label="切換全畫面">
+							<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+							</svg>
+						</button>
+						<button id="sfx-btn" class="icon-btn is-on" title="音效開關" aria-label="切換音效">
+							<svg id="sfx-icon" class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+							</svg>
+						</button>
+						<button id="bgm-btn" class="icon-btn is-on" title="背景音樂開關" aria-label="切換背景音樂">
+							<svg id="bgm-icon" class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+							</svg>
+						</button>
+					</div>
 				</div>
-				<div id="level-item" class="info-item">
-					<span class="info-label">等級</span><span id="level">1</span>
+				<div id="bgm-bar">
+					<div id="bgm-track-info">
+						<span id="bgm-dot"></span>
+						<span id="bgm-track-name">♪ 1/3 經典俄羅斯</span>
+					</div>
+					<div id="bgm-track-controls">
+						<button id="bgm-prev-btn" class="track-btn" type="button" aria-label="上一首">‹</button>
+						<button id="bgm-next-btn" class="track-btn" type="button" aria-label="下一首">換曲 ›</button>
+					</div>
 				</div>
-				<div id="next-item" class="info-item">                     <!-- ← 新增 -->
-					<canvas id="next-canvas" width="80" height="80"></canvas>
+			</div>
+
+			<!-- 遊戲畫布：390×600 正方形格子（13×20，每格 30×30） -->
+			<div id="board-wrap">
+				<canvas id="game-canvas" width="390" height="600"></canvas>
+				<div id="overlay" aria-live="polite">
+					<div id="overlay-title">已暫停</div>
+					<div id="overlay-subtitle">點擊繼續遊戲</div>
+					<button id="overlay-btn">繼續</button>
 				</div>
-				<button id="restart-btn-top">⏺️</button>
+			</div>
+
+			<!-- 下方控制 -->
+			<div id="bottom-panel">
+				<div id="controls">
+					<button class="ctrl-btn" id="left" aria-label="向左移動">
+						<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+					</button>
+					<button class="ctrl-btn" id="rotate" aria-label="旋轉方塊">
+						<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+					</button>
+					<button class="ctrl-btn" id="right" aria-label="向右移動">
+						<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+					</button>
+					<button class="ctrl-btn" id="softdrop" aria-label="加速下落">
+						<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+					</button>
+					<button class="ctrl-btn" id="harddrop" aria-label="直接落地">
+						<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>
+					</button>
+					<button class="ctrl-btn" id="pause-btn" aria-label="暫停或繼續">
+						<svg id="pause-icon" class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+					</button>
+				</div>
 			</div>
 		</div>
-
-		<!-- 遊戲畫布 -->
-		<canvas id="game-canvas" width="400" height="500"></canvas>
-
-		<!-- 下方控制 -->
-		<div id="bottom-panel">
-			<div id="controls">
-				<button class="ctrl-btn" id="left">⬅️</button>
-				<button class="ctrl-btn" id="rotate">🔄</button>
-				<button class="ctrl-btn" id="right">➡️</button>
-				<button class="ctrl-btn" id="softdrop">⬇️</button>
-				<button class="ctrl-btn" id="harddrop">⏬</button>
-				<button class="ctrl-btn" id="pause-btn">⏸️</button>
-			</div>
-		</div>
-	</div>
 	</div>
 
 	<script>
@@ -218,61 +493,455 @@
 					.then(reg => console.log('SW registered!', reg))
 					.catch(err => console.log('SW registration failed:', err));
 			});
-		}	
-	
+		}
+
 		const canvas = document.getElementById('game-canvas');
 		const ctx = canvas.getContext('2d');
-		ctx.scale(30, 25);
-
-		const nextCanvas = document.getElementById('next-canvas');          // ← 新增
-		const nextCtx = nextCanvas.getContext('2d');
-		nextCtx.scale(20, 20);                                              // ← 縮圖同樣 20×20
-		
-		const scoreEl = document.getElementById('score');
-		const levelEl = document.getElementById('level');
-		const pauseBtn = document.getElementById('pause-btn');
-		const restartBtnTop = document.getElementById('restart-btn-top');
-		const gameContainer = document.getElementById('game-container');
-
-		// === 動態縮放函數 ===
-		function applyResponsiveScaling() {
-			const baseWidth = 400;
-			const availableWidth = window.innerWidth * 0.95; // 留點邊距
-			const scale = Math.min(1, availableWidth / baseWidth);
-
-			gameContainer.style.transform = `scale(${scale})`;
-			gameContainer.style.width = `${baseWidth}px`;
-			gameContainer.style.height = 'auto';
-		}
-
-		// === 初始縮放 + 監聽變化 ===
-		applyResponsiveScaling();
-		window.addEventListener('resize', applyResponsiveScaling);
-		window.addEventListener('orientationchange', () => setTimeout(applyResponsiveScaling, 100));
-
-		// === 讓 canvas 根據容器大小自動調整顯示（但邏輯仍用 400x500）===
-		function resizeCanvas() {
-			const displayWidth = canvas.clientWidth;
-			const displayHeight = canvas.clientHeight || 500 * (displayWidth / 400);
-			canvas.style.height = displayHeight + 'px';
-		}
-		//new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
-		resizeCanvas();
-		
+		const TILE = 30;
 		const ROW = 20;
 		const COL = 13;
 		const SQ = 1;
-		const VACANT = 'black';
+		const VACANT = null;
+		ctx.scale(TILE, TILE);
 
-    // 方塊定義：每個是 [形狀陣列, 顏色]
+		const nextCanvas = document.getElementById('next-canvas');
+		const nextCtx = nextCanvas.getContext('2d');
+		nextCtx.scale(20, 20);
+
+		const scoreEl = document.getElementById('score');
+		const bestScoreEl = document.getElementById('best-score');
+		const levelEl = document.getElementById('level');
+		const linesEl = document.getElementById('lines');
+		const pauseBtn = document.getElementById('pause-btn');
+		const pauseIcon = document.getElementById('pause-icon');
+		const restartBtnTop = document.getElementById('restart-btn-top');
+		const fullscreenBtn = document.getElementById('fullscreen-btn');
+		const sfxBtn = document.getElementById('sfx-btn');
+		const sfxIcon = document.getElementById('sfx-icon');
+		const bgmBtn = document.getElementById('bgm-btn');
+		const bgmIcon = document.getElementById('bgm-icon');
+		const bgmDot = document.getElementById('bgm-dot');
+		const bgmTrackName = document.getElementById('bgm-track-name');
+		const bgmPrevBtn = document.getElementById('bgm-prev-btn');
+		const bgmNextBtn = document.getElementById('bgm-next-btn');
+
+		const SFX_ON_SVG = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+		const SFX_OFF_SVG = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+		const BGM_ON_SVG = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
+		const BGM_OFF_SVG = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="2" y1="2" x2="22" y2="22"/>';
+		const gameContainer = document.getElementById('game-container');
+		const overlayEl = document.getElementById('overlay');
+		const overlayTitle = document.getElementById('overlay-title');
+		const overlaySubtitle = document.getElementById('overlay-subtitle');
+		const overlayBtn = document.getElementById('overlay-btn');
+
+		const PAUSE_SVG = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+		const PLAY_SVG = '<polygon points="6,4 20,12 6,20"/>';
+
+		// === 安全讀寫最高分 ===
+		const HIGH_SCORE_KEY = 'tetris_best_score_v1';
+		let bestScore = 0;
+		try {
+			bestScore = parseInt(localStorage.getItem(HIGH_SCORE_KEY) || '0', 10) || 0;
+		} catch (_) {
+			bestScore = 0;
+		}
+
+		function saveBestScore() {
+			if (score > bestScore) {
+				bestScore = score;
+				try { localStorage.setItem(HIGH_SCORE_KEY, String(bestScore)); } catch (_) {}
+			}
+		}
+
+		// === Web Audio API 音效與多曲目背景音樂（BGM）合成器（免外部音檔） ===
+		const SFX_PREF_KEY = 'tetris_sfx_enabled_v1';
+		const BGM_PREF_KEY = 'tetris_bgm_enabled_v1';
+		const BGM_TRACK_KEY = 'tetris_bgm_track_v1';
+		let audioCtx = null;
+		let bgmBus = null;
+		let sfxEnabled = true;
+		let bgmEnabled = true;
+		let bgmTimer = null;
+		const BGM_TRACK_DURATION_MS = 3 * 60 * 1000; // 每 3 分鐘自動換歌
+		let bgmStep = 0;
+		let bgmTrackElapsedMs = 0;
+		let currentTrackIdx = 0;
+
+		try {
+			const savedSfx = localStorage.getItem(SFX_PREF_KEY);
+			const savedBgm = localStorage.getItem(BGM_PREF_KEY);
+			const savedTrack = parseInt(localStorage.getItem(BGM_TRACK_KEY) || '0', 10);
+			if (savedSfx !== null) sfxEnabled = savedSfx === '1';
+			if (savedBgm !== null) bgmEnabled = savedBgm === '1';
+			if (!Number.isNaN(savedTrack) && savedTrack >= 0) currentTrackIdx = savedTrack % 3;
+		} catch (_) {}
+
+		// 音高表（Hz）
+		const N = {
+			E2: 82.41, F2: 87.31, G2: 98.00, A2: 110.00, B2: 123.47,
+			C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, FS3: 185.00, G3: 196.00, GS3: 207.65, A3: 220.00, B3: 246.94,
+			C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, FS4: 369.99, G4: 392.00, GS4: 415.30, A4: 440.00, B4: 493.88,
+			C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, FS5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77
+		};
+
+		// 3 首不同風格曲目：[主旋律音高, 拍數, 和聲配音(可選)]
+		const BGM_TRACKS = [
+			{
+				name: '經典俄羅斯',
+				baseBeatMs: 500,
+				minBeatMs: 390,
+				leadWave: 'triangle',
+				harmonyWave: 'sine',
+				bassWave: 'sine',
+				kick: true,
+				melody: [
+					[N.E5, 1, N.C4], [N.B4, 0.5, 0], [N.C5, 0.5, 0], [N.D5, 1, N.B3], [N.C5, 0.5, 0], [N.B4, 0.5, 0],
+					[N.A4, 1, N.E4], [N.A4, 0.5, 0], [N.C5, 0.5, 0], [N.E5, 1, N.C4], [N.D5, 0.5, 0], [N.C5, 0.5, 0],
+					[N.B4, 1.5, N.GS3], [N.C5, 0.5, 0], [N.D5, 1, N.B3], [N.E5, 1, N.C4],
+					[N.C5, 1, N.E4], [N.A4, 1, N.C4], [N.A4, 1, N.E3], [0, 1, 0],
+					[0, 0.5, 0], [N.D5, 1, N.F4], [N.F5, 0.5, 0], [N.A5, 1, N.D4], [N.G5, 0.5, 0], [N.F5, 0.5, 0],
+					[N.E5, 1.5, N.C4], [N.C5, 0.5, 0], [N.E5, 1, N.A3], [N.D5, 0.5, 0], [N.C5, 0.5, 0],
+					[N.B4, 1, N.E4], [N.B4, 0.5, 0], [N.C5, 0.5, 0], [N.D5, 1, N.B3], [N.E5, 1, N.C4],
+					[N.C5, 1, N.E4], [N.A4, 1, N.C4], [N.A4, 1, N.A3], [0, 1, 0]
+				],
+				bass: [N.E3, N.E3, N.A3, N.A3, N.GS3, N.E3, N.A3, N.A3, N.D3, N.D3, N.C3, N.C3, N.B2, N.E3, N.A2, N.A2]
+			},
+			{
+				name: '星空夜景',
+				baseBeatMs: 560,
+				minBeatMs: 440,
+				leadWave: 'sine',
+				harmonyWave: 'triangle',
+				bassWave: 'sine',
+				kick: false,
+				melody: [
+					[N.E4, 1, N.C4], [N.G4, 1, 0], [N.B4, 1, N.E4], [N.A4, 1, 0],
+					[N.G4, 1.5, N.B3], [N.E4, 0.5, 0], [N.D4, 2, N.G3],
+					[N.C4, 1, N.A3], [N.E4, 1, 0], [N.G4, 1, N.C4], [N.B4, 1, 0],
+					[N.C5, 1.5, N.F4], [N.B4, 0.5, 0], [N.A4, 2, N.E4],
+					[N.F4, 1, N.A3], [N.A4, 1, 0], [N.C5, 1, N.F4], [N.E5, 1, 0],
+					[N.D5, 1.5, N.G4], [N.B4, 0.5, 0], [N.G4, 2, N.D4],
+					[N.A4, 1, N.C4], [N.G4, 1, 0], [N.E4, 1, N.B3], [N.D4, 1, 0],
+					[N.C4, 2.5, N.G3], [0, 1.5, 0]
+				],
+				bass: [N.C3, N.G2, N.E3, N.B2, N.A2, N.E3, N.F2, N.C3, N.D3, N.G2, N.C3, N.G2]
+			},
+			{
+				name: '霓虹漫步',
+				baseBeatMs: 520,
+				minBeatMs: 400,
+				leadWave: 'triangle',
+				harmonyWave: 'triangle',
+				bassWave: 'sawtooth',
+				kick: true,
+				melody: [
+					[N.B4, 1, N.G3], [N.E5, 1, 0], [N.D5, 0.5, 0], [N.B4, 0.5, 0], [N.A4, 1, N.FS3],
+					[N.G4, 1, N.E3], [N.B4, 1, 0], [N.D5, 1.5, N.A3], [0, 0.5, 0],
+					[N.C5, 1, N.G3], [N.B4, 1, 0], [N.A4, 0.5, 0], [N.G4, 0.5, 0], [N.FS4, 1, N.D3],
+					[N.E4, 1.5, N.B2], [N.G4, 0.5, 0], [N.A4, 2, N.E3],
+					[N.E5, 1, N.B3], [N.FS5, 0.5, 0], [N.G5, 0.5, 0], [N.FS5, 1, N.D4], [N.D5, 1, 0],
+					[N.E5, 1.5, N.C4], [N.D5, 0.5, 0], [N.B4, 2, N.G3],
+					[N.A4, 1, N.E3], [N.B4, 1, 0], [N.G4, 1, N.D3], [N.FS4, 1, 0],
+					[N.E4, 2.5, N.B2], [0, 1.5, 0]
+				],
+				bass: [N.E2, N.E2, N.G2, N.G2, N.A2, N.A2, N.B2, N.B2, N.C3, N.C3, N.D3, N.D3, N.E2, N.B2, N.E2, N.E2]
+			}
+		];
+		let bgmBassIdx = 0;
+
+		function ensureAudioContext() {
+			if (!audioCtx) {
+				const AudioCtx = window.AudioContext || window.webkitAudioContext;
+				if (!AudioCtx) return null;
+				audioCtx = new AudioCtx();
+				// 柔和低通濾波總線，令 BGM 聲色更溫潤唔刺耳
+				const filter = audioCtx.createBiquadFilter();
+				filter.type = 'lowpass';
+				filter.frequency.setValueAtTime(1650, audioCtx.currentTime);
+				filter.Q.setValueAtTime(0.7, audioCtx.currentTime);
+				filter.connect(audioCtx.destination);
+				bgmBus = filter;
+			}
+			if (audioCtx.state === 'suspended') {
+				audioCtx.resume().catch(() => {});
+			}
+			return audioCtx;
+		}
+
+		function playTone(freq, duration, type = 'triangle', volume = 0.08, delay = 0, freqEnd = null, useBgmBus = false) {
+			const ctxAudio = ensureAudioContext();
+			if (!ctxAudio || !freq) return;
+			const start = ctxAudio.currentTime + delay;
+			const osc = ctxAudio.createOscillator();
+			const gain = ctxAudio.createGain();
+			osc.type = type;
+			osc.frequency.setValueAtTime(freq, start);
+			if (freqEnd !== null) {
+				osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), start + duration);
+			}
+			gain.gain.setValueAtTime(0.0001, start);
+			gain.gain.linearRampToValueAtTime(volume, start + 0.018);
+			gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+			osc.connect(gain);
+			gain.connect(useBgmBus && bgmBus ? bgmBus : ctxAudio.destination);
+			osc.start(start);
+			osc.stop(start + duration + 0.03);
+		}
+
+		function playSoftKick() {
+			playTone(115, 0.14, 'sine', 0.045, 0, 42, true);
+		}
+
+		function playMoveSfx() {
+			if (!sfxEnabled) return;
+			playTone(280, 0.045, 'triangle', 0.045, 0, 220);
+		}
+
+		function playRotateSfx() {
+			if (!sfxEnabled) return;
+			playTone(360, 0.075, 'sine', 0.06, 0, 560);
+		}
+
+		function playSoftDropSfx() {
+			if (!sfxEnabled) return;
+			playTone(170, 0.04, 'triangle', 0.03);
+		}
+
+		function playHardDropSfx() {
+			if (!sfxEnabled) return;
+			playTone(210, 0.12, 'sawtooth', 0.055, 0, 68);
+		}
+
+		function playLockSfx() {
+			if (!sfxEnabled) return;
+			playTone(145, 0.07, 'triangle', 0.06, 0, 95);
+		}
+
+		function playClearSfx(lines) {
+			if (!sfxEnabled) return;
+			const chords = [
+				[],
+				[523.25, 659.25],
+				[523.25, 659.25, 783.99],
+				[523.25, 659.25, 783.99, 1046.5],
+				[523.25, 659.25, 783.99, 1046.5, 1318.5]
+			];
+			(chords[lines] || chords[1]).forEach((f, i) => {
+				playTone(f, 0.18, 'triangle', 0.085, i * 0.055);
+			});
+		}
+
+		function playLevelUpSfx() {
+			if (!sfxEnabled) return;
+			[587.33, 783.99, 1046.5].forEach((f, i) => {
+				playTone(f, 0.16, 'sine', 0.075, 0.12 + i * 0.07);
+			});
+		}
+
+		function playGameOverSfx() {
+			if (!sfxEnabled) return;
+			[392.0, 349.23, 311.13, 220.0].forEach((f, i) => {
+				playTone(f, 0.24, 'sawtooth', 0.05, i * 0.13, f * 0.92);
+			});
+		}
+
+		function stopBgm() {
+			if (bgmTimer !== null) {
+				clearTimeout(bgmTimer);
+				bgmTimer = null;
+			}
+			updateTrackDisplay();
+		}
+
+		function updateTrackDisplay() {
+			const track = BGM_TRACKS[currentTrackIdx % BGM_TRACKS.length];
+			bgmTrackName.textContent = `♪ ${currentTrackIdx + 1}/${BGM_TRACKS.length} ${track.name}`;
+			bgmDot.classList.toggle('playing', bgmEnabled && !isPaused && !gameOver);
+		}
+
+		function switchBgmTrack(delta) {
+			ensureAudioContext();
+			currentTrackIdx = (currentTrackIdx + delta + BGM_TRACKS.length) % BGM_TRACKS.length;
+			try { localStorage.setItem(BGM_TRACK_KEY, String(currentTrackIdx)); } catch (_) {}
+			bgmStep = 0;
+			bgmBassIdx = 0;
+			bgmTrackElapsedMs = 0;
+			stopBgm();
+			updateTrackDisplay();
+			if (bgmEnabled && !isPaused && !gameOver) startBgm();
+		}
+
+		function scheduleBgmStep() {
+			if (!bgmEnabled || isPaused || gameOver) {
+				bgmTimer = null;
+				updateTrackDisplay();
+				return;
+			}
+			const track = BGM_TRACKS[currentTrackIdx % BGM_TRACKS.length];
+			const [freq, beats, harmonyFreq] = track.melody[bgmStep % track.melody.length];
+			// 整體節奏更舒緩，隨等級僅微幅加快
+			const beatMs = Math.max(track.minBeatMs, track.baseBeatMs - (level - 1) * 10);
+			const stepMs = beatMs * beats;
+			const durSec = Math.max(0.12, (stepMs / 1000) * 0.92);
+
+			if (freq > 0) {
+				playTone(freq, durSec, track.leadWave, 0.044, 0, null, true);
+			}
+			if (harmonyFreq > 0) {
+				playTone(harmonyFreq, durSec * 1.35, track.harmonyWave, 0.026, 0, null, true);
+			}
+			if (bgmStep % 2 === 0) {
+				const bassFreq = track.bass[bgmBassIdx % track.bass.length];
+				const bassVol = track.bassWave === 'sawtooth' ? 0.022 : 0.042;
+				playTone(bassFreq, Math.max(0.22, (beatMs / 1000) * 1.65), track.bassWave, bassVol, 0, null, true);
+				bgmBassIdx++;
+			}
+			if (track.kick && bgmStep % 4 === 0) {
+				playSoftKick();
+			}
+
+			bgmStep++;
+			bgmTrackElapsedMs += stepMs;
+			if (bgmTrackElapsedMs >= BGM_TRACK_DURATION_MS) {
+				bgmTrackElapsedMs = 0;
+				bgmStep = 0;
+				bgmBassIdx = 0;
+				currentTrackIdx = (currentTrackIdx + 1) % BGM_TRACKS.length;
+				try { localStorage.setItem(BGM_TRACK_KEY, String(currentTrackIdx)); } catch (_) {}
+				updateTrackDisplay();
+			} else if (bgmStep >= track.melody.length) {
+				bgmStep = 0;
+			}
+			bgmTimer = setTimeout(scheduleBgmStep, stepMs);
+		}
+
+		function startBgm() {
+			if (!bgmEnabled || isPaused || gameOver || bgmTimer !== null) {
+				updateTrackDisplay();
+				return;
+			}
+			if (!ensureAudioContext()) return;
+			updateTrackDisplay();
+			scheduleBgmStep();
+		}
+
+		function updateAudioButtons() {
+			sfxBtn.classList.toggle('is-on', sfxEnabled);
+			sfxBtn.classList.toggle('is-muted', !sfxEnabled);
+			sfxIcon.innerHTML = sfxEnabled ? SFX_ON_SVG : SFX_OFF_SVG;
+			sfxBtn.title = sfxEnabled ? '關閉音效' : '開啟音效';
+
+			bgmBtn.classList.toggle('is-on', bgmEnabled);
+			bgmBtn.classList.toggle('is-muted', !bgmEnabled);
+			bgmIcon.innerHTML = bgmEnabled ? BGM_ON_SVG : BGM_OFF_SVG;
+			bgmBtn.title = bgmEnabled ? '關閉背景音樂' : '開啟背景音樂';
+			updateTrackDisplay();
+		}
+
+		function toggleSfx() {
+			ensureAudioContext();
+			sfxEnabled = !sfxEnabled;
+			try { localStorage.setItem(SFX_PREF_KEY, sfxEnabled ? '1' : '0'); } catch (_) {}
+			updateAudioButtons();
+			if (sfxEnabled) playRotateSfx();
+		}
+
+		function toggleBgm() {
+			ensureAudioContext();
+			bgmEnabled = !bgmEnabled;
+			try { localStorage.setItem(BGM_PREF_KEY, bgmEnabled ? '1' : '0'); } catch (_) {}
+			updateAudioButtons();
+			if (bgmEnabled) startBgm();
+			else stopBgm();
+		}
+
+		function unlockAudioOnFirstGesture() {
+			ensureAudioContext();
+			startBgm();
+		}
+
+		['pointerdown', 'keydown'].forEach(ev => {
+			document.addEventListener(ev, unlockAudioOnFirstGesture, { once: true });
+		});
+
+		sfxBtn.addEventListener('click', toggleSfx);
+		bgmBtn.addEventListener('click', toggleBgm);
+		bgmPrevBtn.addEventListener('click', () => switchBgmTrack(-1));
+		bgmNextBtn.addEventListener('click', () => switchBgmTrack(1));
+
+		// === 動態縮放：同時考量視窗闊度與高度，避免底部按鈕被切走 ===
+		function applyResponsiveScaling() {
+			const baseWidth = 400;
+			const baseHeight = gameContainer.offsetHeight || 790;
+			const vv = window.visualViewport;
+			const vw = vv ? vv.width : window.innerWidth;
+			const vh = vv ? vv.height : window.innerHeight;
+			const safePadX = 16;
+			const safePadY = 20;
+			const scale = Math.min(1, (vw - safePadX) / baseWidth, (vh - safePadY) / baseHeight);
+			gameContainer.style.transform = `scale(${Math.max(0.45, scale)})`;
+		}
+
+		applyResponsiveScaling();
+		window.addEventListener('resize', applyResponsiveScaling);
+		window.addEventListener('orientationchange', () => setTimeout(applyResponsiveScaling, 120));
+		if (window.visualViewport) {
+			window.visualViewport.addEventListener('resize', applyResponsiveScaling);
+		}
+
+		// === PWA 全畫面切換（支援標準 Fullscreen API 與 WebKit 前綴） ===
+		function isFullscreenActive() {
+			return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+		}
+
+		function updateFullscreenButton() {
+			const active = isFullscreenActive();
+			fullscreenBtn.classList.toggle('is-fullscreen', active);
+			fullscreenBtn.title = active ? '退出全畫面' : '全畫面';
+			fullscreenBtn.setAttribute('aria-label', active ? '退出全畫面' : '切換全畫面');
+		}
+
+		async function toggleFullscreen() {
+			try {
+				if (!isFullscreenActive()) {
+					const el = document.documentElement;
+					if (el.requestFullscreen) {
+						await el.requestFullscreen({ navigationUI: 'hide' });
+					} else if (el.webkitRequestFullscreen) {
+						el.webkitRequestFullscreen();
+					}
+				} else if (document.exitFullscreen) {
+					await document.exitFullscreen();
+				} else if (document.webkitExitFullscreen) {
+					document.webkitExitFullscreen();
+				}
+			} catch (_) {
+				// 部分 iOS Safari 不支援非影片 Fullscreen API，可經「加入主畫面」進入 PWA 全畫面
+			}
+			updateFullscreenButton();
+			setTimeout(applyResponsiveScaling, 120);
+		}
+
+		fullscreenBtn.addEventListener('click', toggleFullscreen);
+		document.addEventListener('fullscreenchange', () => {
+			updateFullscreenButton();
+			setTimeout(applyResponsiveScaling, 100);
+		});
+		document.addEventListener('webkitfullscreenchange', () => {
+			updateFullscreenButton();
+			setTimeout(applyResponsiveScaling, 100);
+		});
+
+		// === 霓虹寶石配色 ===
 		const PIECES = [
-			[[[1,1,0],[0,1,1]], 'red'],
-			[[[0,1,1],[1,1,0]], 'lime'],
-			[[[0,1,0],[1,1,1]], 'purple'],
-			[[[1,1],[1,1]], 'yellow'],
-			[[[1,0,0],[1,1,1]], 'orange'],
-			[[[1,1,1,1]], 'cyan'],
-			[[[0,0,1],[1,1,1]], 'blue']
+			[[[1,1,0],[0,1,1]], '#ff4d6d'], // Z
+			[[[0,1,1],[1,1,0]], '#22e58b'], // S
+			[[[0,1,0],[1,1,1]], '#a855f7'], // T
+			[[[1,1],[1,1]], '#facc15'],     // O
+			[[[1,0,0],[1,1,1]], '#fb923c'], // L
+			[[[1,1,1,1]], '#22d3ee'],       // I
+			[[[0,0,1],[1,1,1]], '#3b82f6']  // J
 		];
 
 		const ROTATIONS = {
@@ -285,18 +954,31 @@
 			J: [[[0,0,1],[1,1,1]], [[1,0],[1,0],[1,1]], [[1,1,1],[1,0,0]], [[1,1],[0,1],[0,1]]]
 		};
 
-		let board = Array.from({length: ROW}, () => Array(COL).fill(VACANT));
-		let score = 0, level = 1;
+		let board = Array.from({ length: ROW }, () => Array(COL).fill(VACANT));
+		let score = 0, level = 1, totalLines = 0;
+		let comboCount = -1;
+		let lastClearWasTetris = false;
 		let dropStart = Date.now();
 		let gameOver = false;
 		let isPaused = false;
-		let currentPiece = createPiece();
-		let nextPiece = createPiece();                 // ← 新增：下一個方塊
+		let rafId = null;
+		let lastFrameTime = Date.now();
+
+		// === 7-Bag 公平隨機洗牌 ===
+		let pieceBag = [];
+		function refillBag() {
+			pieceBag = [0, 1, 2, 3, 4, 5, 6];
+			for (let i = pieceBag.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				[pieceBag[i], pieceBag[j]] = [pieceBag[j], pieceBag[i]];
+			}
+		}
 
 		function createPiece() {
-			const idx = Math.floor(Math.random() * PIECES.length);
+			if (pieceBag.length === 0) refillBag();
+			const idx = pieceBag.pop();
 			const [shape, color] = PIECES[idx];
-			const type = ['Z','S','T','O','L','I','J'][idx];
+			const type = ['Z', 'S', 'T', 'O', 'L', 'I', 'J'][idx];
 			return {
 				matrix: shape,
 				color: color,
@@ -307,47 +989,245 @@
 			};
 		}
 
-		// ----- 繪製下一個方塊（縮圖） -----
+		// === 視覺特效與震動回饋（Haptic）狀態 ===
+		let particles = [];
+		let flashRows = [];
+		let floatingTexts = [];
+
+		function triggerHaptic(pattern) {
+			try {
+				if (navigator && typeof navigator.vibrate === 'function') {
+					navigator.vibrate(pattern);
+				}
+			} catch (_) {}
+		}
+
+		function spawnRowEffects(rowY, rowColors) {
+			flashRows.push({ y: rowY, life: 1, decay: 4.5 });
+			for (let x = 0; x < COL; x++) {
+				const color = rowColors[x] || '#67e8f9';
+				for (let i = 0; i < 3; i++) {
+					particles.push({
+						x: x + 0.5 + (Math.random() - 0.5) * 0.6,
+						y: rowY + 0.5 + (Math.random() - 0.5) * 0.5,
+						vx: (Math.random() - 0.5) * 8.5,
+						vy: -2.2 - Math.random() * 4.5,
+						size: 0.1 + Math.random() * 0.12,
+						color: color,
+						life: 1,
+						decay: 1.7 + Math.random() * 0.9
+					});
+				}
+			}
+		}
+
+		function spawnFloatingText(text, subText, color, centerY) {
+			floatingTexts.push({
+				text: text,
+				subText: subText,
+				color: color,
+				x: COL / 2,
+				y: Math.max(3.2, Math.min(ROW - 3, centerY)),
+				life: 1,
+				decay: 1.05
+			});
+		}
+
+		function updateAndDrawEffects(dt) {
+			// 消行閃光橫條
+			for (let i = flashRows.length - 1; i >= 0; i--) {
+				const fr = flashRows[i];
+				fr.life -= dt * fr.decay;
+				if (fr.life <= 0) {
+					flashRows.splice(i, 1);
+					continue;
+				}
+				ctx.save();
+				ctx.globalAlpha = fr.life * 0.85;
+				const grad = ctx.createLinearGradient(0, fr.y, 0, fr.y + 1);
+				grad.addColorStop(0, 'rgba(255,255,255,0.2)');
+				grad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+				grad.addColorStop(1, 'rgba(103,232,249,0.25)');
+				ctx.fillStyle = grad;
+				ctx.fillRect(0, fr.y, COL, 1);
+				ctx.restore();
+			}
+
+			// 粒子爆散
+			for (let i = particles.length - 1; i >= 0; i--) {
+				const p = particles[i];
+				p.life -= dt * p.decay;
+				if (p.life <= 0) {
+					particles.splice(i, 1);
+					continue;
+				}
+				p.x += p.vx * dt;
+				p.y += p.vy * dt;
+				p.vy += 12.5 * dt;
+				ctx.save();
+				ctx.globalAlpha = Math.max(0, p.life);
+				ctx.shadowColor = p.color;
+				ctx.shadowBlur = 4;
+				ctx.fillStyle = p.color;
+				ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+				ctx.restore();
+			}
+
+			// 浮動加分／Combo 提示字
+			for (let i = floatingTexts.length - 1; i >= 0; i--) {
+				const ft = floatingTexts[i];
+				ft.life -= dt * ft.decay;
+				if (ft.life <= 0) {
+					floatingTexts.splice(i, 1);
+					continue;
+				}
+				ft.y -= dt * 1.45;
+				ctx.save();
+				ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+				ctx.textAlign = 'center';
+				ctx.textBaseline = 'middle';
+				ctx.font = '800 0.85px sans-serif';
+				ctx.shadowColor = ft.color;
+				ctx.shadowBlur = 8;
+				ctx.fillStyle = '#ffffff';
+				ctx.fillText(ft.text, ft.x, ft.y);
+				if (ft.subText) {
+					ctx.font = '700 0.56px sans-serif';
+					ctx.fillStyle = ft.color;
+					ctx.fillText(ft.subText, ft.x, ft.y + 0.78);
+				}
+				ctx.restore();
+			}
+		}
+
+		let currentPiece = createPiece();
+		let nextPiece = createPiece();
+
+		// === 圓角霓虹方塊繪製（共用主畫布與下一個預覽） ===
+		function drawRoundedRectPath(targetCtx, x, y, w, h, r) {
+			targetCtx.beginPath();
+			targetCtx.moveTo(x + r, y);
+			targetCtx.lineTo(x + w - r, y);
+			targetCtx.quadraticCurveTo(x + w, y, x + w, y + r);
+			targetCtx.lineTo(x + w, y + h - r);
+			targetCtx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+			targetCtx.lineTo(x + r, y + h);
+			targetCtx.quadraticCurveTo(x, y + h, x, y + h - r);
+			targetCtx.lineTo(x, y + r);
+			targetCtx.quadraticCurveTo(x, y, x + r, y);
+			targetCtx.closePath();
+		}
+
+		function drawStyledBlock(targetCtx, x, y, color) {
+			const pad = 0.06;
+			const size = SQ - pad * 2;
+			const radius = 0.16;
+
+			targetCtx.save();
+			targetCtx.shadowColor = color;
+			targetCtx.shadowBlur = 6;
+			drawRoundedRectPath(targetCtx, x + pad, y + pad, size, size, radius);
+			targetCtx.fillStyle = color;
+			targetCtx.fill();
+
+			targetCtx.shadowBlur = 0;
+			// 頂部反光漸層
+			const grad = targetCtx.createLinearGradient(x, y, x, y + SQ);
+			grad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+			grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.08)');
+			grad.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+			drawRoundedRectPath(targetCtx, x + pad, y + pad, size, size, radius);
+			targetCtx.fillStyle = grad;
+			targetCtx.fill();
+
+			// 細邊框提升立體感
+			targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+			targetCtx.lineWidth = 0.05;
+			targetCtx.stroke();
+			targetCtx.restore();
+		}
+
 		function drawNextPiece() {
-			nextCtx.fillStyle = '#111';
-			nextCtx.fillRect(0, 0, 4, 4);               // 4×4 格子足夠顯示所有形狀
+			nextCtx.clearRect(0, 0, 4, 3.2);
 			const mat = nextPiece.matrix;
 			const offsetX = (4 - mat[0].length) / 2;
-			const offsetY = (4 - mat.length) / 2;
+			const offsetY = (3.2 - mat.length) / 2;
 			mat.forEach((row, y) => {
 				row.forEach((value, x) => {
 					if (value) {
-						nextCtx.fillStyle = nextPiece.color;
-						nextCtx.fillRect(offsetX + x, offsetY + y, 1, 1);
-						nextCtx.strokeStyle = 'rgba(0,0,0,0.3)';
-						nextCtx.lineWidth = 0.08;
-						nextCtx.strokeRect(offsetX + x, offsetY + y, 1, 1);
+						drawStyledBlock(nextCtx, offsetX + x, offsetY + y, nextPiece.color);
 					}
 				});
 			});
 		}
 
-		function drawSquare(x, y, color) {
-			ctx.fillStyle = color;
-			ctx.fillRect(x, y, SQ, SQ);
-			ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-			ctx.lineWidth = 0.08;
-			ctx.strokeRect(x, y, SQ, SQ);
+		function drawGridBackground() {
+			ctx.fillStyle = '#090d16';
+			ctx.fillRect(0, 0, COL, ROW);
+
+			ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+			ctx.lineWidth = 0.04;
+			for (let r = 0; r <= ROW; r++) {
+				ctx.beginPath();
+				ctx.moveTo(0, r);
+				ctx.lineTo(COL, r);
+				ctx.stroke();
+			}
+			for (let c = 0; c <= COL; c++) {
+				ctx.beginPath();
+				ctx.moveTo(c, 0);
+				ctx.lineTo(c, ROW);
+				ctx.stroke();
+			}
 		}
 
 		function drawBoard() {
 			for (let r = 0; r < ROW; r++) {
 				for (let c = 0; c < COL; c++) {
-					drawSquare(c, r, board[r][c]);
+					if (board[r][c]) {
+						drawStyledBlock(ctx, c, r, board[r][c]);
+					}
 				}
 			}
+		}
+
+		// === 落點幽靈預覽（Ghost Piece） ===
+		function getGhostY() {
+			let ghostY = currentPiece.y;
+			const origY = currentPiece.y;
+			while (!collide()) {
+				currentPiece.y++;
+			}
+			ghostY = currentPiece.y - 1;
+			currentPiece.y = origY;
+			return ghostY;
+		}
+
+		function drawGhostPiece() {
+			const ghostY = getGhostY();
+			if (ghostY === currentPiece.y) return;
+			ctx.save();
+			currentPiece.matrix.forEach((row, y) => {
+				row.forEach((value, x) => {
+					if (value) {
+						drawRoundedRectPath(ctx, currentPiece.x + x + 0.08, ghostY + y + 0.08, 0.84, 0.84, 0.14);
+						ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+						ctx.fill();
+						ctx.strokeStyle = currentPiece.color;
+						ctx.globalAlpha = 0.42;
+						ctx.lineWidth = 0.06;
+						ctx.stroke();
+					}
+				});
+			});
+			ctx.restore();
 		}
 
 		function drawPiece() {
 			currentPiece.matrix.forEach((row, y) => {
 				row.forEach((value, x) => {
 					if (value) {
-						drawSquare(currentPiece.x + x, currentPiece.y + y, currentPiece.color);
+						drawStyledBlock(ctx, currentPiece.x + x, currentPiece.y + y, currentPiece.color);
 					}
 				});
 			});
@@ -381,18 +1261,32 @@
 			const nextRotation = (currentPiece.rotation + 1) % 4;
 			const nextMatrix = ROTATIONS[currentPiece.type][nextRotation];
 			const originalX = currentPiece.x;
+			const originalMatrix = currentPiece.matrix;
 
-      // 嘗試牆踢（wall kick）
+			// 嘗試牆踢（wall kick），若全部碰撞則完整還原矩陣與位置
 			const kicks = [0, 1, -1, 2, -2];
 			for (const kick of kicks) {
 				currentPiece.x = originalX + kick;
 				currentPiece.matrix = nextMatrix;
 				if (!collide()) {
 					currentPiece.rotation = nextRotation;
+					playRotateSfx();
 					return;
 				}
 			}
-			currentPiece.x = originalX; // 還原
+			currentPiece.x = originalX;
+			currentPiece.matrix = originalMatrix;
+		}
+
+		function showOverlay(title, subtitle, buttonLabel) {
+			overlayTitle.textContent = title;
+			overlaySubtitle.textContent = subtitle;
+			overlayBtn.textContent = buttonLabel;
+			overlayEl.classList.add('visible');
+		}
+
+		function hideOverlay() {
+			overlayEl.classList.remove('visible');
 		}
 
 		function playerDrop() {
@@ -400,21 +1294,25 @@
 			if (collide()) {
 				currentPiece.y--;
 				merge();
-				clearLines();
-				
-				// ----- 當前方塊落地 → 換成 nextPiece -----
+				const cleared = clearLines();
+				if (!cleared) playLockSfx();
+
 				currentPiece = nextPiece;
 				currentPiece.x = Math.floor(COL / 2) - Math.floor(currentPiece.matrix[0].length / 2);
 				currentPiece.y = 0;
 				currentPiece.rotation = 0;
 
-				nextPiece = createPiece();          // 產生新的下一個
-				drawNextPiece();                    // 更新縮圖
+				nextPiece = createPiece();
+				drawNextPiece();
 
 				dropStart = Date.now();
 				if (collide()) {
 					gameOver = true;
-					setTimeout(() => alert(`遊戲結束！\n最終分數：${score}`), 100);
+					stopBgm();
+					playGameOverSfx();
+					saveBestScore();
+					updateScore();
+					showOverlay('遊戲結束', `最終分數：${score}（最高：${bestScore}）`, '再玩一局');
 				}
 			}
 		}
@@ -422,122 +1320,197 @@
 		function playerHardDrop() {
 			while (!collide()) currentPiece.y++;
 			currentPiece.y--;
+			playHardDropSfx();
+			triggerHaptic(14);
 			playerDrop();
 		}
 
 		function playerMove(dir) {
 			currentPiece.x += dir;
 			if (collide()) currentPiece.x -= dir;
+			else playMoveSfx();
 		}
 
 		function clearLines() {
 			let linesCleared = 0;
-			outer: for (let y = ROW - 1; y >= 0; y--) {
-				for (let x = 0; x < COL; x++) {
-					if (!board[y][x] || board[y][x] === VACANT) continue outer;
+			let clearedIndices = [];
+			for (let y = ROW - 1; y >= 0; y--) {
+				if (board[y].every(cell => Boolean(cell))) {
+					spawnRowEffects(y, board[y].slice());
+					clearedIndices.push(y);
+					board.splice(y, 1);
+					board.unshift(Array(COL).fill(VACANT));
+					linesCleared++;
+					y++;
 				}
-				board.splice(y, 1);
-				board.unshift(Array(COL).fill(VACANT));
-				linesCleared++;
-				y++; // 重新檢查這一行
 			}
 			if (linesCleared > 0) {
+				const prevLevel = level;
 				const points = [0, 100, 300, 500, 800];
-				score += points[linesCleared] * level;
+				const labels = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'];
+				const colors = ['', '#38bdf8', '#22e58b', '#fbbf24', '#c084fc'];
+				const isTetris = linesCleared === 4;
+				const isB2B = isTetris && lastClearWasTetris;
+
+				comboCount++;
+				let earned = points[linesCleared] * level;
+				if (isB2B) earned = Math.round(earned * 1.5);
+				const comboBonus = comboCount > 0 ? 50 * comboCount * level : 0;
+				earned += comboBonus;
+
+				lastClearWasTetris = isTetris;
+				totalLines += linesCleared;
+				score += earned;
 				level = Math.floor(score / 1000) + 1;
+
+				const avgY = clearedIndices.reduce((a, b) => a + b, 0) / clearedIndices.length;
+				const title = isB2B ? 'B2B TETRIS!' : labels[linesCleared];
+				const subParts = [`+${earned}`];
+				if (comboCount > 0) subParts.push(`COMBO x${comboCount + 1}`);
+				spawnFloatingText(title, subParts.join(' · '), isB2B ? '#f472b6' : colors[linesCleared], avgY);
+
+				playClearSfx(linesCleared);
+				if (isTetris) triggerHaptic([35, 30, 50]);
+				else triggerHaptic(linesCleared >= 2 ? 32 : 18);
+
+				if (level > prevLevel) {
+					playLevelUpSfx();
+					spawnFloatingText(`LEVEL ${level}!`, '速度微幅提升', '#fde047', 6);
+					triggerHaptic([25, 25, 25]);
+				}
+				saveBestScore();
 				updateScore();
+			} else {
+				comboCount = -1;
 			}
+			return linesCleared;
 		}
 
 		function updateScore() {
 			scoreEl.textContent = score;
+			bestScoreEl.textContent = bestScore;
 			levelEl.textContent = level;
+			linesEl.textContent = totalLines;
 		}
 
 		function togglePause() {
+			if (gameOver) return;
 			isPaused = !isPaused;
-			pauseBtn.textContent = isPaused ? '▶️' : '⏸️';
+			pauseIcon.innerHTML = isPaused ? PLAY_SVG : PAUSE_SVG;
 			pauseBtn.classList.toggle('paused', isPaused);
+			if (isPaused) {
+				stopBgm();
+				showOverlay('已暫停', `目前分數：${score}`, '繼續遊戲');
+			} else {
+				hideOverlay();
+				dropStart = Date.now();
+				lastFrameTime = Date.now();
+				startBgm();
+			}
 		}
 
 		function restartGame() {
-			board = Array.from({length: ROW}, () => Array(COL).fill(VACANT));
-			score = 0; level = 1;
+			board = Array.from({ length: ROW }, () => Array(COL).fill(VACANT));
+			score = 0;
+			level = 1;
+			totalLines = 0;
+			comboCount = -1;
+			lastClearWasTetris = false;
+			pieceBag = [];
+			particles = [];
+			flashRows = [];
+			floatingTexts = [];
 			currentPiece = createPiece();
-			nextPiece = createPiece();          // 重新產生下一個
-			drawNextPiece();                    // 顯示
+			nextPiece = createPiece();
+			drawNextPiece();
 			gameOver = false;
 			isPaused = false;
-			pauseBtn.textContent = '⏸️';
+			pauseIcon.innerHTML = PAUSE_SVG;
 			pauseBtn.classList.remove('paused');
+			hideOverlay();
 			updateScore();
 			dropStart = Date.now();
+			stopBgm();
+			bgmStep = 0;
+			bgmBassIdx = 0;
+			bgmTrackElapsedMs = 0;
+			startBgm();
+			if (rafId !== null) cancelAnimationFrame(rafId);
 			update();
 		}
 
 		function update() {
-			if (gameOver || isPaused) {
-				requestAnimationFrame(update);
-				return;
-			}
-
-			ctx.fillStyle = '#111';
-			ctx.fillRect(0, 0, COL, ROW);
-			drawBoard();
-			drawPiece();
-
 			const now = Date.now();
-			const dropInterval = Math.max(700, 1000 - (level - 1) * 100);
-			if (now - dropStart > dropInterval) {
-				playerDrop();
-				dropStart = now;
-			}
+			const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+			lastFrameTime = now;
 
-			requestAnimationFrame(update);
+			if (!gameOver && !isPaused) {
+				drawGridBackground();
+				drawBoard();
+				drawGhostPiece();
+				drawPiece();
+				updateAndDrawEffects(dt);
+
+				const dropInterval = Math.max(450, 1150 - (level - 1) * 65);
+				if (now - dropStart > dropInterval) {
+					playerDrop();
+					dropStart = now;
+				}
+			}
+			rafId = requestAnimationFrame(update);
 		}
 
-		// === 觸控控制 ===
+		// === 觸控與按鈕控制 ===
 		document.getElementById('left').addEventListener('click', () => !gameOver && !isPaused && playerMove(-1));
 		document.getElementById('right').addEventListener('click', () => !gameOver && !isPaused && playerMove(1));
 		document.getElementById('rotate').addEventListener('click', () => !gameOver && !isPaused && rotate());
-		document.getElementById('softdrop').addEventListener('click', () => !gameOver && !isPaused && playerDrop());
-
-		document.getElementById('harddrop').addEventListener('click', () => {
-			if (!gameOver && !isPaused) playerHardDrop();
+		document.getElementById('softdrop').addEventListener('click', () => {
+			if (!gameOver && !isPaused) { playSoftDropSfx(); playerDrop(); }
 		});
+		document.getElementById('harddrop').addEventListener('click', () => !gameOver && !isPaused && playerHardDrop());
 
-		// 長按加速
+		// 長按加速下落
 		let softDropInterval;
 		const softdropBtn = document.getElementById('softdrop');
 		softdropBtn.addEventListener('touchstart', e => {
 			e.preventDefault();
 			if (gameOver || isPaused) return;
 			playerDrop();
-			softDropInterval = setInterval(() => !gameOver && !isPaused && playerDrop(), 50);
-		});
-		['touchend', 'mouseup', 'mouseleave'].forEach(ev => {
+			clearInterval(softDropInterval);
+			softDropInterval = setInterval(() => !gameOver && !isPaused && playerDrop(), 55);
+		}, { passive: false });
+		['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev => {
 			softdropBtn.addEventListener(ev, () => clearInterval(softDropInterval));
 		});
 
 		pauseBtn.addEventListener('click', togglePause);
 		restartBtnTop.addEventListener('click', restartGame);
+		overlayBtn.addEventListener('click', () => {
+			if (gameOver) restartGame();
+			else if (isPaused) togglePause();
+		});
 
-		// === 鍵盤控制 ===
+		// === 鍵盤控制（暫停時仍允許按 P 繼續、R 重新開始） ===
 		document.addEventListener('keydown', e => {
+			if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+			if (e.key === 'r' || e.key === 'R') { restartGame(); return; }
 			if (gameOver || isPaused) return;
 			if (e.key === 'ArrowLeft') playerMove(-1);
 			if (e.key === 'ArrowRight') playerMove(1);
 			if (e.key === 'ArrowDown') playerDrop();
 			if (e.key === 'ArrowUp') rotate();
 			if (e.key === ' ') { e.preventDefault(); playerHardDrop(); }
-			if (e.key === 'p' || e.key === 'P') togglePause();
-			if (e.key === 'r' || e.key === 'R') restartGame();
 		});
 
 		// 初始化
-		updateScore();
-		drawNextPiece();          // 首次顯示下一個方塊
-		update();
+		window.addEventListener('load', () => {
+			updateScore();
+			drawNextPiece();
+			updateFullscreenButton();
+			updateAudioButtons();
+			applyResponsiveScaling();
+			update();
+		});
 	</script>
 </body>
 </html>
