@@ -50,16 +50,16 @@
 			justify-content: center;
 			align-items: stretch;
 			padding:
-				max(4px, env(safe-area-inset-top))
-				max(6px, env(safe-area-inset-right))
-				max(6px, env(safe-area-inset-bottom))
-				max(6px, env(safe-area-inset-left));
+				max(2px, env(safe-area-inset-top))
+				max(2px, env(safe-area-inset-right))
+				max(4px, env(safe-area-inset-bottom))
+				max(2px, env(safe-area-inset-left));
 		}
 
-		/* === 遊戲容器：真正撐滿整個視窗（唔再用 transform: scale 留黑邊） === */
+		/* === 遊戲容器：直屏手機 100% 貼邊滿版 === */
 		#game-container {
 			width: 100%;
-			max-width: 520px;
+			max-width: 560px;
 			height: 100%;
 			display: flex;
 			flex-direction: column;
@@ -70,7 +70,7 @@
 			height: 100%;
 			display: flex;
 			flex-direction: column;
-			gap: 6px;
+			gap: 4px;
 		}
 
 		/* === 上方玻璃擬態資訊列 === */
@@ -338,18 +338,20 @@
 
 		#board-frame {
 			position: relative;
-			border-radius: 16px;
+			width: 100%;
+			height: 100%;
+			border-radius: 14px;
 			padding: 3px;
 			background: linear-gradient(145deg, rgba(56, 189, 248, 0.38), rgba(168, 85, 247, 0.28), rgba(255, 255, 255, 0.1));
-			box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
-			display: flex;
-			justify-content: center;
-			align-items: center;
+			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+			overflow: hidden;
 		}
 
 		#game-canvas {
+			width: 100%;
+			height: 100%;
 			display: block;
-			border-radius: 13px;
+			border-radius: 11px;
 			background: #090d16;
 			touch-action: none;
 		}
@@ -416,12 +418,12 @@
 		#controls {
 			display: grid;
 			grid-template-columns: repeat(6, 1fr);
-			gap: 8px;
+			gap: 6px;
 		}
 
 		.ctrl-btn {
-			height: 58px;
-			border: 1px solid rgba(255, 255, 255, 0.14);
+			height: 72px;
+			border: 1px solid rgba(255, 255, 255, 0.16);
 			border-radius: 16px;
 			background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
 			color: var(--accent-cyan);
@@ -454,8 +456,8 @@
 		}
 
 		.icon-svg {
-			width: 22px;
-			height: 22px;
+			width: 32px;
+			height: 32px;
 			display: block;
 		}
 
@@ -466,8 +468,13 @@
 		}
 
 		@media (max-width: 480px) {
-			#top-panel { padding: 8px; }
-			.ctrl-btn { height: 54px; border-radius: 14px; }
+			#top-panel { padding: 6px 7px; }
+			.ctrl-btn { height: 68px; border-radius: 14px; }
+		}
+
+		@media (max-width: 360px) {
+			.ctrl-btn { height: 62px; }
+			.icon-svg { width: 28px; height: 28px; }
 		}
 	</style>
 </head>
@@ -583,12 +590,10 @@
 
 		const canvas = document.getElementById('game-canvas');
 		const ctx = canvas.getContext('2d');
-		const TILE = 30;
 		const ROW = 20;
 		const COL = 13;
 		const SQ = 1;
 		const VACANT = null;
-		ctx.scale(TILE, TILE);
 
 		const nextCanvas = document.getElementById('next-canvas');
 		const nextCtx = nextCanvas.getContext('2d');
@@ -1002,25 +1007,30 @@
 		bgmPrevBtn.addEventListener('click', () => switchBgmTrack(-1));
 		bgmNextBtn.addEventListener('click', () => switchBgmTrack(1));
 
-		// === 真正全畫面動態佈局：直接計出 #board-wrap 剩餘空間內最大嘅 13:20 正方形棋盤 ===
+		// === 真正 100% 滿版棋盤（Retina DPR 清晰渲染，填滿直屏所有剩餘空間零黑邊） ===
+		const boardFrame = document.getElementById('board-frame');
 		function applyResponsiveScaling() {
-			const wrapRect = boardWrap.getBoundingClientRect();
-			const availW = Math.max(130, wrapRect.width - 6);
-			const availH = Math.max(200, wrapRect.height - 6);
-			const boardRatio = COL / ROW; // 13 / 20
-			let displayW = availW;
-			let displayH = displayW / boardRatio;
-			if (displayH > availH) {
-				displayH = availH;
-				displayW = displayH * boardRatio;
+			const frameRect = boardFrame.getBoundingClientRect();
+			const cssW = Math.max(130, Math.floor(frameRect.width - 6));
+			const cssH = Math.max(200, Math.floor(frameRect.height - 6));
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			const targetW = Math.round(cssW * dpr);
+			const targetH = Math.round(cssH * dpr);
+			if (canvas.width !== targetW || canvas.height !== targetH) {
+				canvas.width = targetW;
+				canvas.height = targetH;
 			}
-			canvas.style.width = `${Math.floor(displayW)}px`;
-			canvas.style.height = `${Math.floor(displayH)}px`;
+			const cellW = cssW / COL;
+			const cellH = cssH / ROW;
+			ctx.setTransform(dpr * cellW, 0, 0, dpr * cellH, 0, 0);
 		}
 
 		applyResponsiveScaling();
+		if (window.ResizeObserver) {
+			new ResizeObserver(applyResponsiveScaling).observe(boardWrap);
+		}
 		window.addEventListener('resize', applyResponsiveScaling);
-		window.addEventListener('orientationchange', () => setTimeout(applyResponsiveScaling, 120));
+		window.addEventListener('orientationchange', () => setTimeout(applyResponsiveScaling, 150));
 		if (window.visualViewport) {
 			window.visualViewport.addEventListener('resize', applyResponsiveScaling);
 		}
