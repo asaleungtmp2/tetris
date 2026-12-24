@@ -42,11 +42,12 @@
   #app {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     width: 100%;
-    max-width: 500px;
+    max-width: 560px;
     height: 100dvh;
     margin: 0 auto;
-    padding: calc(env(safe-area-inset-top, 6px) + 6px) 10px calc(env(safe-area-inset-bottom, 8px) + 8px);
+    padding: calc(env(safe-area-inset-top, 4px) + 4px) 8px calc(env(safe-area-inset-bottom, 6px) + 6px);
     gap: 6px;
   }
   .top-bar {
@@ -131,11 +132,12 @@
     justify-content: center;
   }
   .board-wrap {
-    flex: 1;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 0;
+    padding: 2px 0;
     position: relative;
   }
   canvas {
@@ -210,7 +212,7 @@
     overflow-y: auto;
   }
   .modal-title {
-    font-size: 19px;
+    font-size: 22px;
     font-weight: 900;
     text-align: center;
     margin-bottom: 12px;
@@ -277,6 +279,19 @@
     100% { transform: scale(1); }
   }
   .banner-pop { animation: bannerPop 0.28s ease-out; }
+  .pre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+  .pre-card { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); border-radius: 15px; padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .pre-card.selected { background: linear-gradient(135deg, rgba(255,212,59,0.28), rgba(46,196,182,0.22)); border-color: var(--gold); box-shadow: 0 0 14px rgba(255,212,59,0.4); }
+  .pre-card.empty { opacity: 0.45; }
+  .pre-icon { font-size: 34px; line-height: 1.15; }
+  .pre-name { font-size: 16px; font-weight: 900; color: #fff; margin-top: 4px; }
+  .pre-sub { font-size: 13px; color: #e9dfff; margin-top: 3px; line-height: 1.45; }
+  .pre-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .guide-sec { font-size: 14px; font-weight: 900; color: var(--gold); margin: 12px 0 6px; }
+  .guide-row { display: flex; align-items: flex-start; gap: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 13px; padding: 9px 11px; margin-bottom: 6px; }
+  .guide-ico { font-size: 22px; min-width: 34px; text-align: center; line-height: 1.25; }
+  .guide-txt { font-size: 14px; color: #f1eaff; line-height: 1.45; }
+  .guide-txt b { color: #ffe066; }
 </style>
 </head>
 <body>
@@ -286,6 +301,7 @@
     <button class="btn-pill btn-coin" onclick="openShopModal()" title="打開道具商店">🪙 <span id="topCoinTxt">0</span></button>
     <button class="btn-pill" id="dailyGiftBtn" onclick="openDailyCheckInModal()" title="每日簽到領幣">🎁</button>
     <button class="btn-pill" onclick="openStatsModal()" title="戰績與成就">🏆</button>
+    <button class="btn-pill" onclick="openGuideModal()" title="雪之妖精圖鑑與組合技手冊">❓</button>
     <button class="btn-pill" onclick="openSeedModal()">🌱</button>
     <button class="btn-pill" onclick="openPwaModal()">📲</button>
     <button class="btn-pill" onclick="openAudioModal()" title="音效與音樂設定">🎵</button>
@@ -352,13 +368,13 @@
 
 <!-- 過關結算視窗 -->
 <div class="modal-backdrop" id="winModal">
-  <div class="modal-box" style="text-align:center;">
-    <div class="modal-title" id="winTitle">🎉 關卡完成！</div>
-    <div class="stars-big" id="winStars">⭐⭐⭐</div>
-    <p id="winDesc" style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;white-space:pre-line;"></p>
-    <div class="row-flex">
-      <button class="btn-pill" onclick="replayLevel()">🔄 重玩刷大星</button>
-      <button class="btn-pill btn-primary" onclick="nextLevel()">➡️ 下一關</button>
+  <div class="modal-box" style="text-align:center;padding:24px 20px;">
+    <div class="modal-title" id="winTitle" style="font-size:26px;">🎉 關卡完成！</div>
+    <div class="stars-big" id="winStars" style="font-size:52px;margin:12px 0;">⭐⭐⭐</div>
+    <p id="winDesc" style="font-size:16px;color:#f1eaff;margin-bottom:18px;line-height:1.7;white-space:pre-line;font-weight:600;"></p>
+    <div class="row-flex" style="gap:12px;">
+      <button class="btn-pill" style="font-size:15px;padding:10px 18px;" onclick="replayLevel()">🔄 重玩刷大星</button>
+      <button class="btn-pill btn-primary" style="font-size:15px;padding:10px 20px;" onclick="nextLevel()">➡️ 下一關</button>
     </div>
   </div>
 </div>
@@ -402,6 +418,10 @@
         <option value="3">3:雙子星島</option>
         <option value="4">4:蜂巢鏤空</option>
         <option value="5">5:城堡要塞</option>
+        <option value="6">6:蝴蝶雙翼</option>
+        <option value="7">7:星月彎弧</option>
+        <option value="8">8:黃金沙漏</option>
+        <option value="9">9:環形競技</option>
       </select>
       <button class="btn-pill btn-primary" onclick="applyCustomSeed()">載入</button>
     </div>
@@ -435,17 +455,90 @@
   </div>
 </div>
 
+<!-- 雪之妖精圖鑑與組合技小手冊視窗 -->
+<div class="modal-backdrop" id="guideModal">
+  <div class="modal-box" style="max-width:440px;padding:22px 18px;">
+    <div class="modal-title" style="font-size:23px;">📖 雪之妖精圖鑑與組合技</div>
+
+    <div class="guide-sec">✨ 特殊糖果合成方法</div>
+    <div class="guide-row">
+      <div class="guide-ico">⚡</div>
+      <div class="guide-txt"><b>橫 / 豎條紋糖</b>：4 連消合成（爆整行或整列；每關開局送 1～4 粒，自然掉落 0.5%）</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🕊️</div>
+      <div class="guide-txt"><b>珠頸斑鳩（6色）</b>：T 型或 L 型 5 連合成，炸 3×3 範圍（自然掉落 0.5%）</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🐟</div>
+      <div class="guide-txt"><b>果凍魚（6色）</b>：2×2 正方形合成，自動追擊冰層（自然掉落 0.5%）</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🌈</div>
+      <div class="guide-txt"><b>彩色炸彈</b>：5 連直線合成，清走全場同色（自然掉落 0.5%）</div>
+    </div>
+    <div class="guide-row" style="border-color:rgba(168,240,255,0.65);background:rgba(168,240,255,0.12);">
+      <div class="guide-ico">🐦</div>
+      <div class="guide-txt"><b>雪之妖精（6色）</b>：將 <b>🐟 果凍魚 + 🕊️ 珠頸斑鳩</b> 掃埋一齊合體誕生！或自然掉落 <b>0.1%</b> / 商店 <b>$10</b></div>
+    </div>
+
+    <div class="guide-sec">❄️ 雪之妖精組合技</div>
+    <div class="guide-row">
+      <div class="guide-ico">🐦</div>
+      <div class="guide-txt"><b>單獨使用 / 配普通糖</b>：飛出 3 隻雪之妖精，破壞 <b>3 粒冰層</b></div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🐦⚡</div>
+      <div class="guide-txt"><b>+ 條紋糖</b>：十字激光炮（整行＋整列）<b>＋ 飛破 3 冰</b></div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🐦🕊️</div>
+      <div class="guide-txt"><b>+ 珠頸斑鳩</b>：超巨型 5×5 震盪波 <b>＋ 飛破 3 冰</b></div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🐦🐟</div>
+      <div class="guide-txt"><b>+ 果凍魚</b>：三魚齊發 <b>＋ 飛破 3 冰</b></div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🐦🌈</div>
+      <div class="guide-txt"><b>+ 彩色炸彈</b>：全場同色爆破 <b>＋ 飛破 3 冰</b></div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🐦🐦</div>
+      <div class="guide-txt"><b>雙雪之妖精</b>：3×3 爆破 <b>＋ 飛出 6 隻破冰</b></div>
+    </div>
+
+    <div class="guide-sec">💥 經典組合技與獎勵規則</div>
+    <div class="guide-row">
+      <div class="guide-ico">🌈🌈</div>
+      <div class="guide-txt"><b>雙彩球</b>：全屏核爆｜<b>條紋+斑鳩</b>：雙三行大爆炸</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🌟</div>
+      <div class="guide-txt"><b>3 星連勝</b>：下關送 1 粒彩球｜<b>連續 3 場過關</b>：免費啟動 1 樣隨機特殊糖果</div>
+    </div>
+    <div class="guide-row">
+      <div class="guide-ico">🎁</div>
+      <div class="guide-txt"><b>勝利幸運掉落</b>：一般 3%，分數 &gt; 10,000 升至 <b>10%</b>｜<b>每日簽到</b>：隨機 3～5 🪙</div>
+    </div>
+
+    <div class="row-flex" style="margin-top:14px;">
+      <button class="btn-pill btn-primary" style="font-size:15px;padding:10px 24px;" onclick="closeModals()">明白晒！</button>
+    </div>
+  </div>
+</div>
+
 <!-- 每日登入簽到視窗 -->
 <div class="modal-backdrop" id="dailyModal">
-  <div class="modal-box" style="text-align:center;">
-    <div class="modal-title">🎁 每日登入簽到</div>
-    <p id="dailyDesc" style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
+  <div class="modal-box" style="text-align:center;padding:24px 20px;">
+    <div class="modal-title" style="font-size:25px;">🎁 每日登入簽到</div>
+    <p id="dailyDesc" style="font-size:16px;color:#f1eaff;line-height:1.7;margin-bottom:16px;font-weight:600;">
       每日首次登入可隨機領取 <b>3～5 粒硬幣</b>！
     </p>
-    <div style="font-size:48px;margin:8px 0 14px;" id="dailyGiftIcon">🎁</div>
-    <div class="row-flex">
-      <button class="btn-pill btn-primary" id="claimDailyBtn" onclick="claimDailyCheckIn()">🪙 立即領取</button>
-      <button class="btn-pill" onclick="closeModals()">關閉</button>
+    <div style="font-size:58px;margin:10px 0 18px;" id="dailyGiftIcon">🎁</div>
+    <div class="row-flex" style="gap:12px;">
+      <button class="btn-pill btn-primary" style="font-size:15px;padding:10px 20px;" id="claimDailyBtn" onclick="claimDailyCheckIn()">🪙 立即領取</button>
+      <button class="btn-pill" style="font-size:15px;padding:10px 18px;" onclick="closeModals()">關閉</button>
     </div>
   </div>
 </div>
@@ -459,6 +552,21 @@
     <div class="ach-list" id="achList"></div>
     <div class="row-flex" style="margin-top:12px;">
       <button class="btn-pill btn-primary" onclick="closeModals()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 開局強化道具選擇視窗 -->
+<div class="modal-backdrop" id="preLevelModal">
+  <div class="modal-box" style="padding:22px 18px;">
+    <div class="modal-title" id="preLevelTitle" style="font-size:23px;">🚀 開局強化道具</div>
+    <p style="font-size:14px;color:#efe7fc;text-align:center;line-height:1.6;margin-bottom:8px;">
+      可選 1～5 個同時啟動！（魚+斑鳩可合體雪之妖精）<br>開局隨機生成 1 粒，之後每回合各 <b>10% 機率</b>隨下落補充！
+    </p>
+    <div class="pre-grid" id="preLevelGrid"></div>
+    <div class="row-flex" style="margin-top:14px;gap:12px;">
+      <button class="btn-pill btn-coin" style="font-size:15px;padding:10px 16px;" onclick="closeModals();openShopModal();">🛒 買道具 ($2)</button>
+      <button class="btn-pill btn-primary" style="font-size:15px;padding:10px 20px;" onclick="confirmStartWithPreBoosters()">🚀 開始本關</button>
     </div>
   </div>
 </div>
@@ -631,6 +739,34 @@ function renderBgmTrackSelect() {
     if (i === bgmIndex) opt.selected = true;
     sel.appendChild(opt);
   });
+}
+
+let lastStyleBgmSrc = '';
+bgmAudio.addEventListener('error', () => {
+  // 若對應場景嘅 bgm01.mp3~bgm10.mp3 唔存在，自動退回預設 ./bgm.mp3
+  if (!bgmAudio.src.endsWith('/bgm.mp3') && bgmAudio.getAttribute('data-fallback') !== '1') {
+    bgmAudio.setAttribute('data-fallback', '1');
+    bgmAudio.src = './bgm.mp3';
+    bgmAudio.load();
+    if (soundOn && bgmOn && bgmStarted) {
+      bgmAudio.play().catch(() => {});
+    }
+  }
+});
+
+function playStyleBgm(styleIdx) {
+  // 只有使用預設場景模式（非自訂播放清單選曲）時自動跟場景切換 bgm01~bgm10.mp3
+  if (bgmIndex !== 0) return;
+  const num = String((Math.max(0, styleIdx) % 10) + 1).padStart(2, '0');
+  const desired = `./bgm${num}.mp3`;
+  if (lastStyleBgmSrc === desired) return;
+  lastStyleBgmSrc = desired;
+  bgmAudio.setAttribute('data-fallback', '0');
+  bgmAudio.src = desired;
+  bgmAudio.load();
+  if (soundOn && bgmOn && bgmStarted) {
+    bgmAudio.play().catch(() => {});
+  }
 }
 
 function tryPlayBgm() {
@@ -819,12 +955,24 @@ const STYLES = [
   { name: "神聖十字", bg1: "#2e102c", bg2: "#5e1d58", mask: (r, c) => (r >= 2 && r <= 5) || (c >= 2 && c <= 5) },
   { name: "雙子星島", bg1: "#0e2925", bg2: "#1c574e", mask: (r, c) => !((r === 3 || r === 4) && (c === 3 || c === 4)) && !(r === 0 && c === 7) && !(r === 7 && c === 0) },
   { name: "蜂巢鏤空", bg1: "#2b1b0c", bg2: "#5e3a16", mask: (r, c) => !((r === 2 || r === 5) && (c === 2 || c === 5)) },
-  { name: "城堡要塞", bg1: "#1c133b", bg2: "#3d297a", mask: (r, c) => !(r === 0 && (c === 0 || c === 7)) && !(r === 7 && (c === 0 || c === 7)) && !(r === 3 && c === 4) }
+  { name: "城堡要塞", bg1: "#1c133b", bg2: "#3d297a", mask: (r, c) => !(r === 0 && (c === 0 || c === 7)) && !(r === 7 && (c === 0 || c === 7)) && !(r === 3 && c === 4) },
+  { name: "蝴蝶雙翼", bg1: "#2d0f2a", bg2: "#6b1f5b", mask: (r, c) => !((r === 0 || r === 7) && (c === 3 || c === 4)) && !((r === 3 || r === 4) && (c === 0 || c === 7)) },
+  { name: "星月彎弧", bg1: "#0c2036", bg2: "#164e63", mask: (r, c) => !((r === 0 && (c === 0 || c === 1 || c === 6 || c === 7)) || (r === 1 && (c === 0 || c === 7)) || (r === 7 && (c === 2 || c === 5))) },
+  { name: "黃金沙漏", bg1: "#2a1b08", bg2: "#6b4212", mask: (r, c) => !((r === 3 || r === 4) && (c === 0 || c === 7)) && !((r === 2 || r === 5) && (c === 0 || c === 7)) || (r === 2 || r === 5) && (c === 1 || c === 6) },
+  { name: "環形競技", bg1: "#0b241d", bg2: "#145342", mask: (r, c) => !((r === 3 || r === 4) && (c === 3 || c === 4)) && !((r === 0 || r === 7) && (c === 0 || c === 7)) }
 ];
 
 /* ================= 進階存檔系統 (Seed + Style + Stars + 道具 + 音效設定) ================= */
 const SAVE_KEY = 'candy_seed_deluxe_save_v1';
 const DEFAULT_BOOSTERS = { hammer: 5, switch: 5, bomb: 5, brush: 5, shuffle: 5, firework: 2 };
+const DEFAULT_PRE_BOOSTERS = { color: 2, fish: 2, wrap: 2, h: 2, fairy: 1 };
+const PRE_ITEM_META = [
+  { key: 'color', icon: '🌈', name: '彩色炸彈', desc: '全場同色爆破', price: 2 },
+  { key: 'fish', icon: '🐟', name: '果凍魚', desc: '自動追擊冰層', price: 2 },
+  { key: 'wrap', icon: '🕊️', name: '珠頸斑鳩', desc: '3×3 範圍爆破', price: 2 },
+  { key: 'h', icon: '➖', name: '橫條紋', desc: '橫向整行激光', price: 2 },
+  { key: 'fairy', icon: '🐦', name: '雪之妖精', desc: '飛破3粒冰層', price: 10 }
+];
 const DEFAULT_SETTINGS = {
   soundOn: true, bgmOn: true, sfxOn: true,
   bgmVol: 0.45, sfxVol: 0.85, vibrateOn: true,
@@ -839,12 +987,19 @@ let saveData = {
   unlockedLevel: 1,
   coins: 0,
   threeStarBonus: false,
+  winStreak: 0,
+  freeStreakItem: false,
   levels: {},
   boosters: { ...DEFAULT_BOOSTERS },
+  preBoosters: { ...DEFAULT_PRE_BOOSTERS },
   settings: { ...DEFAULT_SETTINGS },
   stats: { ...DEFAULT_STATS }
 };
 let boosters = { ...DEFAULT_BOOSTERS };
+let preBoosters = { ...DEFAULT_PRE_BOOSTERS };
+let activePreBoosters = [];
+let pendingPreSelection = new Set();
+let pendingStartLevel = 1;
 
 function applyLoadedSettings() {
   const s = { ...DEFAULT_SETTINGS, ...(saveData.settings || {}) };
@@ -876,12 +1031,16 @@ function loadSave() {
           unlockedLevel: parsed.unlockedLevel || 1,
           coins: typeof parsed.coins === 'number' ? parsed.coins : 0,
           threeStarBonus: !!parsed.threeStarBonus,
+          winStreak: typeof parsed.winStreak === 'number' ? parsed.winStreak : 0,
+          freeStreakItem: !!parsed.freeStreakItem,
           levels: parsed.levels || {},
           boosters: { ...DEFAULT_BOOSTERS, ...(parsed.boosters || {}) },
+          preBoosters: { ...DEFAULT_PRE_BOOSTERS, ...(parsed.preBoosters || {}) },
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
           stats: { ...DEFAULT_STATS, ...(parsed.stats || {}), achievements: { ...((parsed.stats && parsed.stats.achievements) || {}) } }
         };
         boosters = { ...saveData.boosters };
+        preBoosters = { ...saveData.preBoosters };
       }
     }
   } catch (e) {}
@@ -889,6 +1048,7 @@ function loadSave() {
 }
 function persistSave() {
   saveData.boosters = { ...boosters };
+  saveData.preBoosters = { ...preBoosters };
   saveData.settings = { soundOn, bgmOn, sfxOn, bgmVol, sfxVol, vibrateOn, bgmShuffle, bgmIndex };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
 }
@@ -942,8 +1102,15 @@ const ctx = canvas.getContext('2d');
 let cellSize = 44, dpr = 1;
 
 function resizeCanvas() {
-  const wrap = document.getElementById('boardWrap');
-  const size = Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight) - 4);
+  const app = document.getElementById('app');
+  const topH = (document.querySelector('.top-bar')?.offsetHeight || 36)
+    + (document.querySelector('.hud-card')?.offsetHeight || 68)
+    + (document.querySelector('.booster-banner')?.offsetHeight || 28)
+    + (document.querySelector('.boosters-bar')?.offsetHeight || 60)
+    + 46;
+  const maxW = (app ? app.clientWidth : window.innerWidth) - 16;
+  const maxH = window.innerHeight - topH;
+  const size = Math.max(220, Math.floor(Math.min(maxW, maxH)));
   dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.style.width = size + 'px';
   canvas.style.height = size + 'px';
@@ -984,10 +1151,11 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = 
   const st = STYLES[levelStyle];
   document.documentElement.style.setProperty('--bg1', st.bg1);
   document.documentElement.style.setProperty('--bg2', st.bg2);
+  playStyleBgm(levelStyle);
 
   maxSteps = Math.max(15, 24 - Math.floor(levelNum / 8));
   stepsLeft = maxSteps;
-  targetScore = 1200 + (levelNum - 1) * 450;
+  targetScore = 1200 + (levelNum - 1) * 150;
   // 炸顏色目標：按關卡隨機增加，MAX = 關數 + 5，終極 MAX = 300
   targetColorIdx = Math.floor(rng() * CANDY_COLORS.length);
   const maxColorGoal = Math.min(300, levelNum + 5);
@@ -1064,11 +1232,71 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = 
     }
   }
 
+  // 連續 3 場過關獎勵：自動免費啟動 1 樣隨機特殊糖果開局道具
+  let streakFreeLabel = '';
+  if (saveData.freeStreakItem && PRE_ITEM_META.length > 0) {
+    saveData.freeStreakItem = false;
+    persistSave();
+    const unchosen = PRE_ITEM_META.filter(m => !activePreBoosters.includes(m.key));
+    const pool = unchosen.length > 0 ? unchosen : PRE_ITEM_META;
+    const freeItem = pool[Math.floor(Math.random() * pool.length)];
+    if (!activePreBoosters.includes(freeItem.key)) activePreBoosters.push(freeItem.key);
+    streakFreeLabel = `🔥連勝免費:${freeItem.icon}${freeItem.name}`;
+  }
+
+  // 開局啟動嘅強化 ITEM：每種喺棋盤隨機生成 1 粒
+  let spawnedPreNames = [];
+  if (activePreBoosters.length > 0) {
+    const preCandidates = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c].active && grid[r][c].special === 'none' && (grid[r][c].lock || 0) === 0) {
+          preCandidates.push({ r, c });
+        }
+      }
+    }
+    for (const type of activePreBoosters) {
+      if (preCandidates.length === 0) break;
+      const idx = Math.floor(Math.random() * preCandidates.length);
+      const pos = preCandidates.splice(idx, 1)[0];
+      grid[pos.r][pos.c].special = type;
+      grid[pos.r][pos.c].scaleX = 1.4;
+      grid[pos.r][pos.c].scaleY = 1.4;
+      spawnParticles(pos.c, pos.r, '#ffd43b', 18);
+      const meta = PRE_ITEM_META.find(m => m.key === type);
+      if (meta) spawnedPreNames.push(meta.icon + meta.name);
+    }
+    if (spawnedPreNames.length > 0) playSpecialCreateSound();
+  }
+
+  // 每關開局額外隨機附贈 1～4 粒隨機條紋糖（橫/豎）
+  const stripePool = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].active && grid[r][c].special === 'none' && (grid[r][c].lock || 0) === 0) {
+        stripePool.push({ r, c });
+      }
+    }
+  }
+  const freeStripeCount = 1 + Math.floor(Math.random() * 4); // 1 ~ 4
+  let spawnedStripes = 0;
+  for (let i = 0; i < Math.min(freeStripeCount, stripePool.length); i++) {
+    const idx = Math.floor(Math.random() * stripePool.length);
+    const pos = stripePool.splice(idx, 1)[0];
+    grid[pos.r][pos.c].special = Math.random() < 0.5 ? 'h' : 'v';
+    spawnedStripes++;
+  }
+
   updateBoosterUI();
   updateHUD();
-  setBanner(appliedBonus
-    ? '🌟 上關 3 星獎勵：開局隨機附贈 1 顆彩色炸彈（color）！'
-    : '2×2正方形=🐟果凍魚｜條紋+包裝=💥雙三行大爆炸');
+  const banners = [];
+  if (spawnedStripes > 0) banners.push(`⚡贈${spawnedStripes}條紋`);
+  if (streakFreeLabel) banners.push(streakFreeLabel);
+  if (appliedBonus) banners.push('🌟3星彩球');
+  if (spawnedPreNames.length > 0) banners.push('🚀開局: ' + spawnedPreNames.join(' '));
+  setBanner(banners.length > 0
+    ? banners.join('｜')
+    : '2×2正方形=🐟果凍魚｜條紋+🕊️斑鳩=💥雙三行大爆炸');
 }
 
 function countIce() {
@@ -1292,12 +1520,104 @@ function openShopModal() {
   renderShop();
   document.getElementById('shopModal').classList.add('open');
 }
+function openPreLevelModal(lvl) {
+  pendingStartLevel = Math.max(1, lvl);
+  pendingPreSelection = new Set();
+  document.getElementById('preLevelTitle').textContent = `🚀 第 ${pendingStartLevel} 關｜開局強化道具`;
+  renderPreLevelGrid();
+  document.getElementById('preLevelModal').classList.add('open');
+}
+function renderPreLevelGrid() {
+  const el = document.getElementById('preLevelGrid');
+  if (!el) return;
+  el.innerHTML = '';
+  PRE_ITEM_META.forEach(item => {
+    const cnt = preBoosters[item.key] || 0;
+    const sel = pendingPreSelection.has(item.key);
+    const card = document.createElement('div');
+    card.className = 'pre-card' + (sel ? ' selected' : '') + (cnt <= 0 ? ' empty' : '');
+    card.innerHTML = `
+      <div class="pre-icon">${item.icon}</div>
+      <div class="pre-name">${item.name}</div>
+      <div class="pre-sub">${item.desc}<br>庫存：<b style="color:var(--gold);">${cnt}</b> ${sel ? '✅ 已選' : ''}</div>
+    `;
+    card.onclick = () => {
+      if ((preBoosters[item.key] || 0) <= 0) {
+        setBanner(`🪙 「${item.name}」庫存不足，可喺商店用 $2 購買！`);
+        return;
+      }
+      if (pendingPreSelection.has(item.key)) pendingPreSelection.delete(item.key);
+      else pendingPreSelection.add(item.key);
+      playSelectSound();
+      renderPreLevelGrid();
+    };
+    el.appendChild(card);
+  });
+}
+function confirmStartWithPreBoosters() {
+  activePreBoosters = [];
+  pendingPreSelection.forEach(k => {
+    if ((preBoosters[k] || 0) > 0) {
+      preBoosters[k]--;
+      activePreBoosters.push(k);
+    }
+  });
+  persistSave();
+  closeModals();
+  startLevel(pendingStartLevel);
+}
+function buyPreBooster(key) {
+  const item = PRE_ITEM_META.find(x => x.key === key);
+  if (!item) return;
+  if ((saveData.coins || 0) < item.price) {
+    playTone(170, 'sawtooth', 0.12, 0.1);
+    setBanner(`🪙 硬幣不足！購買「${item.name}」需要 $${item.price}`);
+    return;
+  }
+  saveData.coins -= item.price;
+  preBoosters[key] = (preBoosters[key] || 0) + 1;
+  playCoinSound();
+  triggerVibrate([18, 12, 20]);
+  persistSave();
+  updateHUD();
+  renderShop();
+  setBanner(`🛒 已購買開局道具 ${item.icon} ${item.name} ×1（$${item.price}）！`);
+}
+
 function renderShop() {
   const sc = document.getElementById('shopCoinVal');
   if (sc) sc.textContent = saveData.coins || 0;
   const list = document.getElementById('shopList');
   if (!list) return;
   list.innerHTML = '';
+
+  const preHeader = document.createElement('div');
+  preHeader.style.cssText = 'font-size:11px;color:#ffd43b;font-weight:800;margin:2px 0 4px;';
+  preHeader.textContent = '🚀 開局強化道具（最平每樣 $2，每回合10%掉落）：';
+  list.appendChild(preHeader);
+
+  PRE_ITEM_META.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    const canBuy = (saveData.coins || 0) >= item.price;
+    row.innerHTML = `
+      <div class="shop-item-info">
+        <span class="shop-item-icon">${item.icon}</span>
+        <div>
+          <div class="shop-item-name">${item.name} <span style="color:var(--gold);font-size:11px;">(現有 ${preBoosters[item.key] || 0})</span></div>
+          <div class="shop-item-desc">開局啟動：${item.desc}</div>
+        </div>
+      </div>
+      <button class="btn-pill btn-coin" ${canBuy ? '' : 'style="opacity:0.45;"'} onclick="buyPreBooster('${item.key}')">🪙 ${item.price}</button>
+    `;
+    list.appendChild(row);
+  });
+
+  const mainHeader = document.createElement('div');
+  mainHeader.style.cssText = 'font-size:11px;color:var(--muted);font-weight:800;margin:8px 0 4px;';
+  mainHeader.textContent = '🛠️ 局內即時道具：';
+  list.appendChild(mainHeader);
+
   SHOP_ITEMS.forEach(item => {
     const row = document.createElement('div');
     row.className = 'shop-item';
@@ -1689,6 +2009,84 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
     return true;
   }
 
+  // 0. 🐟 果凍魚 + 🕊️ 珠頸斑鳩 = 合體誕生「🐦 雪之妖精」！
+  if ((s1 === 'fish' && s2 === 'wrap') || (s1 === 'wrap' && s2 === 'fish')) {
+    c1.special = 'none';
+    c2.special = 'fairy';
+    c2.scaleX = 1.45; c2.scaleY = 1.45;
+    shakeTime = 14;
+    triggerVibrate([20, 15, 35]);
+    playSpecialCreateSound();
+    spawnParticles(b.c, b.r, '#e0f7ff', 24);
+    addShockwave(b.c, b.r, 1.8, '#ffffff');
+    addFloatingText(b.c, b.r, '🐦 雪之妖精誕生!', '#e0f7ff');
+    return true;
+  }
+
+  // 0.5 🐦 雪之妖精組合技 = 原兩粒相同組合技 + 飛出 3 隻雪之妖精破壞 3 粒冰層！
+  if (s1 === 'fairy' || s2 === 'fairy') {
+    const otherSp = (s1 === 'fairy') ? s2 : s1;
+    const fairyColor = (s1 === 'fairy') ? c1.color : c2.color;
+    c1.special = 'none'; c2.special = 'none';
+    triggerVibrate([30, 20, 50]);
+
+    if (otherSp === 'fairy') {
+      shakeTime = 24;
+      playComboSound(10, true);
+      addFloatingText(b.c, b.r, '❄️ 雙倍雪之妖精!', '#e0f7ff');
+      addShockwave(b.c, b.r, 2.5, '#a8f0ff');
+      for (let dr = -1; dr <= 1; dr++)
+        for (let dc = -1; dc <= 1; dc++)
+          await triggerCell(b.r + dr, b.c + dc, true);
+      launchSnowFairies(b.c, b.r, fairyColor, 6);
+    } else if (otherSp === 'h' || otherSp === 'v') {
+      shakeTime = 18;
+      playComboSound(7, true);
+      addFloatingText(b.c, b.r, '🐦 十字激光+破3冰!', '#a8f0ff');
+      beams.push({ x1: -0.5, y1: b.r, x2: COLS - 0.5, y2: b.r, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
+      beams.push({ x1: b.c, y1: -0.5, x2: b.c, y2: ROWS - 0.5, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
+      for (let c = 0; c < COLS; c++) await triggerCell(b.r, c, true);
+      for (let r = 0; r < ROWS; r++) await triggerCell(r, b.c, true);
+      launchSnowFairies(b.c, b.r, fairyColor, 3);
+    } else if (otherSp === 'wrap') {
+      shakeTime = 20;
+      playComboSound(8, true);
+      addFloatingText(b.c, b.r, '🐦 5×5震波+破3冰!', '#a8f0ff');
+      addShockwave(b.c, b.r, 2.8, '#ff981a');
+      for (let dr = -2; dr <= 2; dr++)
+        for (let dc = -2; dc <= 2; dc++)
+          await triggerCell(b.r + dr, b.c + dc, true);
+      launchSnowFairies(b.c, b.r, fairyColor, 3);
+    } else if (otherSp === 'fish') {
+      shakeTime = 16;
+      playComboSound(7, true);
+      addFloatingText(b.c, b.r, '🐦 三魚齊發+破3冰!', '#a8f0ff');
+      await triggerCell(a.r, a.c, true);
+      await triggerCell(b.r, b.c, true);
+      for (let i = 0; i < 3; i++) launchJellyFish(b.c, b.r, c2.color, 'none');
+      launchSnowFairies(b.c, b.r, fairyColor, 3);
+    } else if (otherSp === 'color') {
+      const targetColor = (s1 === 'color') ? c2.color : c1.color;
+      shakeTime = 22;
+      playComboSound(9, true);
+      addFloatingText(b.c, b.r, '🐦 同色爆破+破3冰!', '#e0f7ff');
+      await triggerCell(a.r, a.c, true);
+      await triggerCell(b.r, b.c, true);
+      for (let rr = 0; rr < ROWS; rr++)
+        for (let cc = 0; cc < COLS; cc++)
+          if (grid[rr][cc].active && grid[rr][cc].color === targetColor)
+            await triggerCell(rr, cc, true);
+      launchSnowFairies(b.c, b.r, fairyColor, 3);
+    } else {
+      // 單獨雪之妖精 + 普通糖果
+      addFloatingText(b.c, b.r, '🐦 飛破3粒冰層!', '#e0f7ff');
+      await triggerCell(a.r, a.c, true);
+      await triggerCell(b.r, b.c, true);
+      launchSnowFairies(b.c, b.r, fairyColor, 3);
+    }
+    return true;
+  }
+
   // 6. 果凍魚 + 任意特殊糖果 = 放出 3 隻強化果凍魚轟炸！
   if (s1 === 'fish' || s2 === 'fish') {
     const extraSpecial = (s1 === 'fish') ? s2 : s1;
@@ -1905,6 +2303,9 @@ async function triggerCell(r, c, forceClear) {
         await triggerCell(r + dr, c + dc, true);
   } else if (sp === 'fish') {
     launchJellyFish(c, r, col, 'none');
+  } else if (sp === 'fairy') {
+    addFloatingText(c, r, '🐦 破3冰!', '#e0f7ff');
+    launchSnowFairies(c, r, col, 3);
   } else if (sp === 'color') {
     const randCol = Math.floor(rng() * CANDY_COLORS.length);
     for (let rr = 0; rr < ROWS; rr++)
@@ -1932,7 +2333,39 @@ function launchJellyFish(startC, startR, color, carrySpecial = 'none') {
     sx: startC, sy: startR,
     x: startC, y: startR,
     tx: target.c, ty: target.r,
-    color, carrySpecial, progress: 0
+    color, carrySpecial, progress: 0, kind: 'fish'
+  });
+}
+
+function launchSnowFairies(startC, startR, color, count = 3) {
+  const iceTargets = [], anyTargets = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].active && !(r === startR && c === startC)) {
+        if (grid[r][c].ice > 0) iceTargets.push({ r, c });
+        else if (!grid[r][c].cleared) anyTargets.push({ r, c });
+      }
+    }
+  }
+  const chosen = [];
+  for (let i = 0; i < count; i++) {
+    let target = null;
+    if (iceTargets.length > 0) {
+      target = iceTargets.splice(Math.floor(Math.random() * iceTargets.length), 1)[0];
+    } else if (anyTargets.length > 0) {
+      target = anyTargets.splice(Math.floor(Math.random() * anyTargets.length), 1)[0];
+    }
+    if (!target) break;
+    chosen.push(target);
+  }
+  playSpecialCreateSound();
+  chosen.forEach((target, idx) => {
+    fishes.push({
+      sx: startC, sy: startR,
+      x: startC, y: startR,
+      tx: target.c, ty: target.r,
+      color, carrySpecial: 'none', progress: -idx * 0.14, kind: 'fairy'
+    });
   });
 }
 
@@ -1946,6 +2379,7 @@ async function settleAndCascade() {
     }
 
     let moved = false;
+    const newDrops = [];
     for (let c = 0; c < COLS; c++) {
       const activeRows = [];
       for (let r = 0; r < ROWS; r++) {
@@ -1959,7 +2393,7 @@ async function settleAndCascade() {
       if (missing > 0) moved = true;
 
       for (let i = 0; i < missing; i++) {
-        survivors.unshift({
+        const dropItem = {
           active: true,
           color: Math.floor(rng() * CANDY_COLORS.length),
           special: 'none',
@@ -1970,7 +2404,20 @@ async function settleAndCascade() {
           scaleY: 1,
           phase: rng() * Math.PI * 2,
           cleared: false
-        });
+        };
+        if (Math.random() < 0.001) {
+          dropItem.special = 'fairy';
+        } else {
+          const naturalSpecials = ['h', 'v', 'wrap', 'fish', 'color'];
+          for (const spType of naturalSpecials) {
+            if (Math.random() < 0.005) {
+              dropItem.special = spType;
+              break;
+            }
+          }
+        }
+        newDrops.push(dropItem);
+        survivors.unshift(dropItem);
       }
 
       for (let idx = 0; idx < activeRows.length; idx++) {
@@ -1982,6 +2429,21 @@ async function settleAndCascade() {
         item.lock = existingLock;
         item.cleared = false;
         grid[targetR][c] = item;
+      }
+    }
+
+    // 已啟動嘅開局道具：每回合各 10% 機率喺新跌落糖果隨機生成 1 粒
+    if (activePreBoosters.length > 0 && newDrops.length > 0) {
+      const availableDrops = newDrops.filter(d => d.special === 'none');
+      for (const type of activePreBoosters) {
+        if (availableDrops.length === 0) break;
+        if (Math.random() < 0.10) {
+          const pickIdx = Math.floor(Math.random() * availableDrops.length);
+          const d = availableDrops.splice(pickIdx, 1)[0];
+          d.special = type;
+          d.scaleX = 1.25;
+          d.scaleY = 1.25;
+        }
       }
     }
 
@@ -2151,6 +2613,19 @@ async function checkWinCondition() {
     st.totalCoinsEarned = (st.totalCoinsEarned || 0) + coinsEarned;
     if (score > (st.bestScore || 0)) st.bestScore = score;
     if (starsEarned === 3) saveData.threeStarBonus = true;
+    let streakRewardMsg = '';
+    if (starsEarned > 0) {
+      saveData.winStreak = (saveData.winStreak || 0) + 1;
+      if (saveData.winStreak >= 3) {
+        saveData.winStreak = 0;
+        saveData.freeStreakItem = true;
+        streakRewardMsg = `\n🔥 連續 3 場過關！下一關自動免費啟動 1 樣隨機特殊糖果！`;
+      } else {
+        streakRewardMsg = `\n🔥 連勝進度：${saveData.winStreak}/3（滿 3 場下關免費送特殊糖果）`;
+      }
+    } else {
+      saveData.winStreak = 0;
+    }
     if (!isDailyChallenge) {
       const meta = ensureLevelMeta(levelNum);
       if (starsEarned > meta.stars) meta.stars = starsEarned;
@@ -2176,6 +2651,21 @@ async function checkWinCondition() {
       });
     }
 
+    // 每場勝利隨機掉落特殊糖果開局道具：一般 3%，最終分數 > 10000 升至 10%
+    const dropRate = (score > 10000) ? 0.10 : 0.03;
+    const dropPct = (score > 10000) ? '10%' : '3%';
+    let luckyDropMsg = '';
+    if (Math.random() < dropRate && PRE_ITEM_META.length > 0) {
+      const rewardItem = PRE_ITEM_META[Math.floor(Math.random() * PRE_ITEM_META.length)];
+      preBoosters[rewardItem.key] = (preBoosters[rewardItem.key] || 0) + 1;
+      persistSave();
+      luckyDropMsg = `\n🎁 幸運掉落（${dropPct}）：獲得「${rewardItem.icon} ${rewardItem.name}」×1！`;
+      playSpecialCreateSound();
+      spawnConfettiBurst(50);
+    } else if (score > 10000) {
+      luckyDropMsg = `\n🍀 破萬高分加成：本關幸運掉落率已升至 10%（下次再試！）`;
+    }
+
     const bonusMsg = (starsEarned === 3) ? `
 🌟 3 星連勝獎勵已啟動：下一關開局隨機附贈 1 顆彩色炸彈！` : '';
     const extraMsg = (leftoverSteps > 0) ? `
@@ -2187,13 +2677,16 @@ async function checkWinCondition() {
       : `已超過限制步數，本關無星，但已為你解鎖第 ${levelNum + 1} 關！隨時可重玩刷大星。`)
       + extraMsg
       + `
-🪙 獲得 +${coinsEarned} 硬幣（目前共有 ${saveData.coins} 粒）` + bonusMsg;
+🪙 獲得 +${coinsEarned} 硬幣（目前共有 ${saveData.coins} 粒）`
+      + bonusMsg
+      + streakRewardMsg
+      + luckyDropMsg;
     document.getElementById('winModal').classList.add('open');
   }
 }
 
-function nextLevel() { closeModals(); startLevel(levelNum + 1); }
-function replayLevel() { closeModals(); startLevel(levelNum); }
+function nextLevel() { closeModals(); openPreLevelModal(levelNum + 1); }
+function replayLevel() { closeModals(); openPreLevelModal(levelNum); }
 
 /* ================= 選關、Seed 與彈窗 ================= */
 let modalPage = 1;
@@ -2266,6 +2759,7 @@ function importSaveJson() {
   } catch (e) { alert('JSON 格式錯誤！'); }
 }
 function openPwaModal() { document.getElementById('pwaModal').classList.add('open'); }
+function openGuideModal() { document.getElementById('guideModal').classList.add('open'); }
 
 /* ================= 豪華 60fps 寶石糖果與果凍魚繪圖引擎 ================= */
 function drawCandyPath(shape, r) {
@@ -2366,6 +2860,92 @@ function drawJellyFishSprite(r, info, now, isFlying = false) {
   ctx.stroke();
 }
 
+function drawSnowFairySprite(r, info, now, isFlying = false) {
+  const pulse = 1 + Math.sin(now * 0.009) * 0.05;
+  ctx.save();
+  ctx.scale(pulse, pulse);
+
+  // 鮮明糖果色底盤光環（一眼分辨 6 隻色）
+  ctx.fillStyle = info.main;
+  ctx.globalAlpha = isFlying ? 0.5 : 0.42;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = info.light;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // 長尾羽（跟隨糖果深色，飛行時輕微擺動）
+  const tailWag = isFlying ? Math.sin(now * 0.03) * 0.2 : 0;
+  ctx.save();
+  ctx.rotate(tailWag);
+  ctx.fillStyle = info.dark;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.4, r * 0.2);
+  ctx.lineTo(-r * 1.15, r * 0.55);
+  ctx.lineTo(-r * 1.04, r * 0.72);
+  ctx.lineTo(-r * 0.25, r * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 肥嘟嘟雪白毛球身體（參考附圖雪之妖精）
+  const furGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.25, r * 0.08, 0, 0, r * 0.9);
+  furGrad.addColorStop(0, '#ffffff');
+  furGrad.addColorStop(0.7, '#f1f5f9');
+  furGrad.addColorStop(1, info.light);
+  ctx.fillStyle = furGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.06, r * 0.72, r * 0.68, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 側面小翅膀（糖果色羽毛）
+  const wingFlap = isFlying ? Math.sin(now * 0.035) * 0.35 : 0;
+  ctx.save();
+  ctx.translate(-r * 0.36, r * 0.1);
+  ctx.rotate(wingFlap);
+  ctx.fillStyle = info.main;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.14, r * 0.08, r * 0.26, r * 0.42, -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+
+  // 頭頂淡黃眼眶微光 + 黑亮豆眼
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(-r * 0.18, -r * 0.22, r * 0.125, 0, Math.PI * 2);
+  ctx.arc(r * 0.24, -r * 0.18, r * 0.125, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(-r * 0.18, -r * 0.2, r * 0.095, 0, Math.PI * 2);
+  ctx.arc(r * 0.24, -r * 0.16, r * 0.095, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 眼睛白高光
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-r * 0.205, -r * 0.23, r * 0.035, 0, Math.PI * 2);
+  ctx.arc(r * 0.215, -r * 0.19, r * 0.035, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 超細小三角形黑喙
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.02, -r * 0.16);
+  ctx.lineTo(r * 0.14, -r * 0.08);
+  ctx.lineTo(-r * 0.04, -r * 0.04);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function drawCandy(cell, cs, now) {
   const cx = (cell.x + 0.5) * cs;
   const cy = (cell.y + 0.5) * cs;
@@ -2414,20 +2994,109 @@ function drawCandy(cell, cs, now) {
     return;
   }
 
-  // 2. 包裝炸彈外層玻璃紙袋
+  // 2. 包裝炸彈改為「珠頸斑鳩 (Spotted Dove)」立體造型
   if (cell.special === 'wrap') {
-    const pulse = 1 + Math.sin(now * 0.008) * 0.06;
+    const bob = Math.sin(now * 0.007 + (cell.phase || 0)) * 1.6;
+    const pulse = 1 + Math.sin(now * 0.009) * 0.05;
     ctx.save();
+    ctx.translate(0, bob);
     ctx.scale(pulse, pulse);
+
+    // 鮮明糖果色底盤與光環（一秒分辨6隻色）
     ctx.fillStyle = info.main;
-    ctx.globalAlpha = 0.38;
+    ctx.globalAlpha = 0.46;
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.roundRect(-r * 1.06, -r * 1.06, r * 2.12, r * 2.12, 10);
+    ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = info.light;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
+
+    // 尾羽（跟隨糖果深色）
+    ctx.fillStyle = info.dark;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.55, r * 0.15);
+    ctx.lineTo(-r * 1.02, r * 0.42);
+    ctx.lineTo(-r * 0.92, r * 0.62);
+    ctx.lineTo(-r * 0.38, r * 0.38);
+    ctx.closePath();
+    ctx.fill();
+
+    // 圓潤身體（跟隨糖果三層漸層着色）
+    const bodyGrad = ctx.createRadialGradient(r * 0.05, -r * 0.05, r * 0.05, 0, r * 0.15, r * 0.85);
+    bodyGrad.addColorStop(0, info.light);
+    bodyGrad.addColorStop(0.55, info.main);
+    bodyGrad.addColorStop(1, info.dark);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.06, r * 0.18, r * 0.66, r * 0.52, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 翅膀羽毛（深色對比 + 白色羽緣反光）
+    ctx.fillStyle = info.dark;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.18, r * 0.18, r * 0.44, r * 0.28, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // 頭部（跟隨糖果主色並加高光）
+    const headGrad = ctx.createRadialGradient(r * 0.22, -r * 0.42, r * 0.04, r * 0.28, -r * 0.32, r * 0.38);
+    headGrad.addColorStop(0, info.light);
+    headGrad.addColorStop(0.65, info.main);
+    headGrad.addColorStop(1, info.dark);
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(r * 0.28, -r * 0.32, r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 標誌性「珠頸」黑白珍珠頸環！
+    ctx.fillStyle = '#1f1b1a';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.08, -r * 0.12, r * 0.28, r * 0.14, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.arc(r * 0.08 + i * r * 0.095, -r * 0.12 + i * r * 0.032, r * 0.042, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 尖喙
+    ctx.fillStyle = '#3b3330';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.58, -r * 0.36);
+    ctx.lineTo(r * 0.88, -r * 0.28);
+    ctx.lineTo(r * 0.58, -r * 0.22);
+    ctx.closePath();
+    ctx.fill();
+
+    // 細眼 + 白色高光
+    ctx.fillStyle = '#141414';
+    ctx.beginPath();
+    ctx.arc(r * 0.38, -r * 0.36, r * 0.085, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(r * 0.405, -r * 0.385, r * 0.032, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore(); // 還原斑鳩區塊內層 save
+    ctx.restore(); // 還原 drawCandy 外層 save（修正畫面偏移）
+    return;
+  }
+
+  // 2.5 雪之妖精（銀喉長尾山雀，魚+斑鳩合體，不同糖果色）
+  if (cell.special === 'fairy') {
+    const bob = Math.sin(now * 0.006 + (cell.phase || 0)) * 2.2;
+    ctx.translate(0, bob);
+    drawSnowFairySprite(r, info, now, false);
     ctx.restore();
+    return;
   }
 
   // 3. 果凍魚 (2x2 正方形)
@@ -2615,16 +3284,18 @@ function renderLoop(now = 0) {
   // 更新與繪製飛行中的果凍魚（弧線游動 + 氣泡尾跡）
   for (let i = fishes.length - 1; i >= 0; i--) {
     const f = fishes[i];
-    f.progress += 0.048;
-    const t = f.progress;
+    f.progress += f.kind === 'fairy' ? 0.042 : 0.048;
+    if (f.progress < 0) continue;
+    const t = Math.min(1, f.progress);
     const cx = f.sx + (f.tx - f.sx) * t;
-    const cy = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * 1.4;
+    const cy = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * (f.kind === 'fairy' ? 1.8 : 1.4);
 
-    if (Math.random() < 0.65) {
+    if (Math.random() < 0.7) {
       particles.push({
         x: cx + 0.5, y: cy + 0.5,
-        vx: (Math.random() - 0.5) * 0.04, vy: -0.03 - Math.random() * 0.03,
-        color: '#a8f0ff', size: 2.5 + Math.random() * 2.5, life: 16, bubble: true
+        vx: (Math.random() - 0.5) * 0.05, vy: -0.02 - Math.random() * 0.04,
+        color: f.kind === 'fairy' ? '#ffffff' : '#a8f0ff',
+        size: 2.5 + Math.random() * 2.8, life: 18, bubble: f.kind !== 'fairy'
       });
     }
 
@@ -2632,15 +3303,28 @@ function renderLoop(now = 0) {
     ctx.translate((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
     const angle = Math.atan2(f.ty - f.sy, f.tx - f.sx);
     if (Math.cos(angle) > 0) ctx.scale(-1, 1);
-    drawJellyFishSprite(cellSize * 0.44, CANDY_COLORS[f.color], now, true);
+    if (f.kind === 'fairy') {
+      drawSnowFairySprite(cellSize * 0.44, CANDY_COLORS[f.color], now, true);
+    } else {
+      drawJellyFishSprite(cellSize * 0.44, CANDY_COLORS[f.color], now, true);
+    }
     ctx.restore();
 
     if (f.progress >= 1) {
       fishes.splice(i, 1);
       const tCell = grid[f.ty][f.tx];
       if (tCell && tCell.active) {
-        if (f.carrySpecial !== 'none' && tCell.special === 'none') tCell.special = f.carrySpecial;
-        triggerCell(f.ty, f.tx, true);
+        if (f.kind === 'fairy' && tCell.ice > 0) {
+          tCell.ice = 0;
+          addScore(180, f.tx, f.ty);
+          spawnParticles(f.tx, f.ty, '#e0f7ff', 18);
+          addShockwave(f.tx, f.ty, 1.35, '#a8f0ff');
+          playUnlockSound(true);
+          addFloatingText(f.tx, f.ty, '❄️ 破冰!', '#e0f7ff');
+        } else {
+          if (f.carrySpecial !== 'none' && tCell.special === 'none') tCell.special = f.carrySpecial;
+          triggerCell(f.ty, f.tx, true);
+        }
       }
     }
   }
