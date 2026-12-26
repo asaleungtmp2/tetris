@@ -1,4 +1,4 @@
-const CACHE_NAME = 'candy-deluxe-v2.2.1';
+const CACHE_NAME = 'candy-deluxe-v2.2.2';
 const urlsToCache = [
   '/tetris/candy',
   '/tetris/candy/candy.html',
