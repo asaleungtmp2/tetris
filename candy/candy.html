@@ -511,7 +511,7 @@
     <div class="guide-sec">💥 經典組合技與獎勵規則</div>
     <div class="guide-row">
       <div class="guide-ico">🌈🌈</div>
-      <div class="guide-txt"><b>💥 糖果爆炸</b>：場上齊 5 種特殊糖果（條紋/斑鳩/魚/彩球/雪之妖精）即停 0.5 秒全屏核爆＋雪之妖精，下一次掉落 <b>50% 必出目標顏色</b>｜<b>0 步狂熱</b>：非妖精特殊糖掉落升至 <b>30%</b></div>
+      <div class="guide-txt"><b>💥 糖果爆炸</b>：場上齊 5 種特殊糖果（條紋/斑鳩/魚/彩球/雪之妖精）即停 0.5 秒全屏核爆＋雪之妖精，下一次掉落 <b>50% 必出目標顏色</b>｜<b>0 步 / 無特殊救援</b>：非妖精特殊糖掉落升至 <b>10%</b>（封頂）｜<b>果凍魚加成</b>：每條目標色掉落 +10%（最高 +30%）</div>
     </div>
     <div class="guide-row">
       <div class="guide-ico">🌟</div>
@@ -1170,11 +1170,18 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = 
   maxSteps = Math.max(15, 24 - Math.floor(levelNum / 8));
   stepsLeft = maxSteps;
   targetScore = 1200 + (levelNum - 1) * 150;
-  // 炸顏色目標：按關卡隨機增加，MAX = 關數 + 5，終極 MAX = 300
+  // 炸顏色目標：上限 關數 + 5（終極 MAX 400），平均約一半，只有 30% 機率大過 (關數 + 5) / 2
   targetColorIdx = Math.floor(rng() * CANDY_COLORS.length);
-  const maxColorGoal = Math.min(300, levelNum + 5);
-  const minColorGoal = Math.min(maxColorGoal, Math.max(5, Math.ceil(maxColorGoal * 0.6)));
-  targetColorCount = minColorGoal + Math.floor(rng() * (maxColorGoal - minColorGoal + 1));
+  const maxColorGoal = Math.min(400, levelNum + 5);
+  const halfGoal = maxColorGoal / 2;
+  if (rng() < 0.30 && Math.floor(halfGoal) < maxColorGoal) {
+    const lo = Math.floor(halfGoal) + 1;
+    targetColorCount = lo + Math.floor(rng() * (maxColorGoal - lo + 1));
+  } else {
+    const hi = Math.max(3, Math.floor(halfGoal));
+    const lo = Math.min(hi, Math.max(3, Math.floor(halfGoal * 0.5)));
+    targetColorCount = lo + Math.floor(rng() * (hi - lo + 1));
+  }
   targetColorCleared = 0;
   nextDropColorBoost = false;
   candyBlastRunning = false;
@@ -1735,9 +1742,27 @@ function useShuffleBooster() {
   boosters.shuffle--;
   activeBooster = null;
   updateBoosterUI();
-  shuffleBoard(true);
+  // 手動免費洗牌：將普通無鎖鏈糖果重設為 25% 目標顏色，其餘 75% 均分其他 5 色
+  const otherColors = [];
+  for (let i = 0; i < CANDY_COLORS.length; i++) {
+    if (i !== targetColorIdx) otherColors.push(i);
+  }
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (cell && cell.active && cell.special === 'none' && (cell.lock || 0) === 0) {
+        if (Math.random() < 0.25) {
+          cell.color = targetColorIdx;
+        } else {
+          cell.color = otherColors[Math.floor(Math.random() * otherColors.length)];
+        }
+        cell.scaleX = 1.18; cell.scaleY = 1.18;
+      }
+    }
+  }
+  if (!hasPossibleMove()) shuffleBoard(true);
   playTone(520, 'triangle', 0.25, 0.15);
-  setBanner('🔀 已免費重新洗牌！');
+  setBanner('🔀 已免費洗牌（目標色機率提升至 25%）！');
 }
 async function useFireworkBooster() {
   if (isBusy || levelCompleted) return;
@@ -2436,6 +2461,22 @@ async function checkFiveSpecialBlast() {
   return true;
 }
 
+function countAllSpecials() {
+  let cnt = 0;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (grid[r][c] && grid[r][c].active && !grid[r][c].cleared && grid[r][c].special !== 'none') cnt++;
+  return cnt;
+}
+
+function countFishOnBoard() {
+  let cnt = 0;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (grid[r][c] && grid[r][c].active && !grid[r][c].cleared && grid[r][c].special === 'fish') cnt++;
+  return cnt;
+}
+
 /* ================= 下落補充與連鎖反應 ================= */
 async function settleAndCascade() {
   while (true) {
@@ -2444,6 +2485,13 @@ async function settleAndCascade() {
       guard++;
       await sleep(30);
     }
+
+    const noSpecialsBoost = (countAllSpecials() === 0);
+    const boostedSpecial10 = (stepsLeft <= 0 || noSpecialsBoost); // 封頂 10%
+    const fishColorBonus = Math.min(0.30, countFishOnBoard() * 0.10); // 每條魚 +10%，最多 +30%（總最高 46.7%）
+    const targetColorDropProb = nextDropColorBoost
+      ? Math.max(0.50, (1 / CANDY_COLORS.length) + fishColorBonus)
+      : (1 / CANDY_COLORS.length) + fishColorBonus;
 
     let moved = false;
     const newDrops = [];
@@ -2460,9 +2508,14 @@ async function settleAndCascade() {
       if (missing > 0) moved = true;
 
       for (let i = 0; i < missing; i++) {
-        const dropColor = (nextDropColorBoost && Math.random() < 0.50)
-          ? targetColorIdx
-          : Math.floor(rng() * CANDY_COLORS.length);
+        let dropColor;
+        if (Math.random() < targetColorDropProb) {
+          dropColor = targetColorIdx;
+        } else {
+          const nonTargets = [];
+          for (let ci = 0; ci < CANDY_COLORS.length; ci++) if (ci !== targetColorIdx) nonTargets.push(ci);
+          dropColor = nonTargets[Math.floor(rng() * nonTargets.length)];
+        }
         const dropItem = {
           active: true,
           color: dropColor,
@@ -2477,9 +2530,9 @@ async function settleAndCascade() {
         };
         if (Math.random() < 0.001) {
           dropItem.special = 'fairy';
-        } else if (stepsLeft <= 0) {
-          // 0 步狂熱模式：所有非 fairy 特殊糖果合共 30% 機率出現
-          if (Math.random() < 0.30) {
+        } else if (boostedSpecial10) {
+          // 0 步 或 全場無特殊糖果：非 fairy 特殊糖果合共 10%（封頂 10%）
+          if (Math.random() < 0.10) {
             const naturalSpecials = ['h', 'v', 'wrap', 'fish', 'color'];
             dropItem.special = naturalSpecials[Math.floor(Math.random() * naturalSpecials.length)];
           }
