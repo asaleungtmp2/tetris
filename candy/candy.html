@@ -485,7 +485,7 @@
     <div class="guide-sec">❄️ 雪之妖精組合技</div>
     <div class="guide-row">
       <div class="guide-ico">🐦</div>
-      <div class="guide-txt"><b>單獨使用 / 配普通糖</b>：飛出 3 隻雪之妖精，破壞 <b>3 粒冰層</b></div>
+      <div class="guide-txt"><b>單獨使用 / 強化規則</b>：每次 <b>+1000 分</b>，飛出 4 隻雪之妖精；優先破壞 <b>冰層 → 糖果鎖鏈（扣1層）→ 目標顏色糖果</b></div>
     </div>
     <div class="guide-row">
       <div class="guide-ico">🐦⚡</div>
@@ -511,7 +511,7 @@
     <div class="guide-sec">💥 經典組合技與獎勵規則</div>
     <div class="guide-row">
       <div class="guide-ico">🌈🌈</div>
-      <div class="guide-txt"><b>雙彩球</b>：全屏核爆｜<b>條紋+斑鳩</b>：雙三行大爆炸</div>
+      <div class="guide-txt"><b>💥 糖果爆炸</b>：場上齊 5 種特殊糖果（條紋/斑鳩/魚/彩球/雪之妖精）即停 0.5 秒全屏核爆＋雪之妖精，下一次掉落 <b>50% 必出目標顏色</b>｜<b>0 步狂熱</b>：非妖精特殊糖掉落升至 <b>30%</b></div>
     </div>
     <div class="guide-row">
       <div class="guide-ico">🌟</div>
@@ -706,7 +706,7 @@ function triggerVibrate(pattern = [30, 20, 50]) {
 function syncAudioState() {
   bgmAudio.volume = bgmVol;
   winAudio.volume = sfxVol;
-  bgmAudio.loop = (bgmPlaylist.length <= 1 || !bgmShuffle);
+  bgmAudio.loop = (bgmIndex !== 0 && (bgmPlaylist.length <= 1 || !bgmShuffle));
   const sBtn = document.getElementById('soundBtn');
   if (sBtn) sBtn.textContent = soundOn ? '🔊' : '🔇';
   const bBtn = document.getElementById('bgmToggleBtn');
@@ -761,6 +761,7 @@ function playStyleBgm(styleIdx) {
   const desired = `./bgm${num}.mp3`;
   if (lastStyleBgmSrc === desired) return;
   lastStyleBgmSrc = desired;
+  bgmAudio.loop = false;
   bgmAudio.setAttribute('data-fallback', '0');
   bgmAudio.src = desired;
   bgmAudio.load();
@@ -776,8 +777,19 @@ function tryPlayBgm() {
 }
 
 bgmAudio.addEventListener('ended', () => {
-  if (bgmPlaylist.length > 1 && bgmShuffle && soundOn && bgmOn) {
+  if (!soundOn || !bgmOn) return;
+  if (bgmPlaylist.length > 1 && bgmShuffle) {
     switchBgmTrack(1);
+    return;
+  }
+  // 場景 BGM 播完一次後：30% 機率播 bgm.mp3，70% 機率播返該關卡對應 bgm01~bgm10.mp3
+  if (bgmIndex === 0) {
+    const useDefault = (Math.random() < 0.30) || !lastStyleBgmSrc;
+    const nextSrc = useDefault ? './bgm.mp3' : lastStyleBgmSrc;
+    bgmAudio.setAttribute('data-fallback', useDefault ? '1' : '0');
+    bgmAudio.src = nextSrc;
+    bgmAudio.load();
+    bgmAudio.play().catch(() => {});
   }
 });
 
@@ -1078,6 +1090,8 @@ let rng = Math.random;
 let levelNum = 1, levelSeed = 0, levelStyle = 0;
 let score = 0, targetScore = 1500, stepsLeft = 20, maxSteps = 20;
 let targetColorIdx = 0, targetColorCount = 10, targetColorCleared = 0;
+let nextDropColorBoost = false;
+let candyBlastRunning = false;
 let isBusy = false, levelCompleted = false;
 let activeBooster = null;
 let selectedCell = null, dragStart = null;
@@ -1162,6 +1176,8 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = 
   const minColorGoal = Math.min(maxColorGoal, Math.max(5, Math.ceil(maxColorGoal * 0.6)));
   targetColorCount = minColorGoal + Math.floor(rng() * (maxColorGoal - minColorGoal + 1));
   targetColorCleared = 0;
+  nextDropColorBoost = false;
+  candyBlastRunning = false;
 
   score = 0;
   levelCompleted = false;
@@ -2038,51 +2054,51 @@ async function checkSpecialSwapCombo(a, b, c1, c2) {
       for (let dr = -1; dr <= 1; dr++)
         for (let dc = -1; dc <= 1; dc++)
           await triggerCell(b.r + dr, b.c + dc, true);
-      launchSnowFairies(b.c, b.r, fairyColor, 6);
+      launchSnowFairies(b.c, b.r, fairyColor, 8);
     } else if (otherSp === 'h' || otherSp === 'v') {
       shakeTime = 18;
       playComboSound(7, true);
-      addFloatingText(b.c, b.r, '🐦 十字激光+破3冰!', '#a8f0ff');
+      addFloatingText(b.c, b.r, '🐦 十字激光+破4目標!', '#a8f0ff');
       beams.push({ x1: -0.5, y1: b.r, x2: COLS - 0.5, y2: b.r, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
       beams.push({ x1: b.c, y1: -0.5, x2: b.c, y2: ROWS - 0.5, color: '#4ef0ff', life: 20, width: cellSize * 0.65 });
       for (let c = 0; c < COLS; c++) await triggerCell(b.r, c, true);
       for (let r = 0; r < ROWS; r++) await triggerCell(r, b.c, true);
-      launchSnowFairies(b.c, b.r, fairyColor, 3);
+      launchSnowFairies(b.c, b.r, fairyColor, 4);
     } else if (otherSp === 'wrap') {
       shakeTime = 20;
       playComboSound(8, true);
-      addFloatingText(b.c, b.r, '🐦 5×5震波+破3冰!', '#a8f0ff');
+      addFloatingText(b.c, b.r, '🐦 5×5震波+破4目標!', '#a8f0ff');
       addShockwave(b.c, b.r, 2.8, '#ff981a');
       for (let dr = -2; dr <= 2; dr++)
         for (let dc = -2; dc <= 2; dc++)
           await triggerCell(b.r + dr, b.c + dc, true);
-      launchSnowFairies(b.c, b.r, fairyColor, 3);
+      launchSnowFairies(b.c, b.r, fairyColor, 4);
     } else if (otherSp === 'fish') {
       shakeTime = 16;
       playComboSound(7, true);
-      addFloatingText(b.c, b.r, '🐦 三魚齊發+破3冰!', '#a8f0ff');
+      addFloatingText(b.c, b.r, '🐦 三魚齊發+破4目標!', '#a8f0ff');
       await triggerCell(a.r, a.c, true);
       await triggerCell(b.r, b.c, true);
       for (let i = 0; i < 3; i++) launchJellyFish(b.c, b.r, c2.color, 'none');
-      launchSnowFairies(b.c, b.r, fairyColor, 3);
+      launchSnowFairies(b.c, b.r, fairyColor, 4);
     } else if (otherSp === 'color') {
       const targetColor = (s1 === 'color') ? c2.color : c1.color;
       shakeTime = 22;
       playComboSound(9, true);
-      addFloatingText(b.c, b.r, '🐦 同色爆破+破3冰!', '#e0f7ff');
+      addFloatingText(b.c, b.r, '🐦 同色爆破+破4目標!', '#e0f7ff');
       await triggerCell(a.r, a.c, true);
       await triggerCell(b.r, b.c, true);
       for (let rr = 0; rr < ROWS; rr++)
         for (let cc = 0; cc < COLS; cc++)
           if (grid[rr][cc].active && grid[rr][cc].color === targetColor)
             await triggerCell(rr, cc, true);
-      launchSnowFairies(b.c, b.r, fairyColor, 3);
+      launchSnowFairies(b.c, b.r, fairyColor, 4);
     } else {
       // 單獨雪之妖精 + 普通糖果
-      addFloatingText(b.c, b.r, '🐦 飛破3粒冰層!', '#e0f7ff');
+      addFloatingText(b.c, b.r, '🐦 飛破4目標+1000分!', '#e0f7ff');
       await triggerCell(a.r, a.c, true);
       await triggerCell(b.r, b.c, true);
-      launchSnowFairies(b.c, b.r, fairyColor, 3);
+      launchSnowFairies(b.c, b.r, fairyColor, 4);
     }
     return true;
   }
@@ -2304,8 +2320,8 @@ async function triggerCell(r, c, forceClear) {
   } else if (sp === 'fish') {
     launchJellyFish(c, r, col, 'none');
   } else if (sp === 'fairy') {
-    addFloatingText(c, r, '🐦 破3冰!', '#e0f7ff');
-    launchSnowFairies(c, r, col, 3);
+    addFloatingText(c, r, '🐦 破4目標+1000分!', '#e0f7ff');
+    launchSnowFairies(c, r, col, 4);
   } else if (sp === 'color') {
     const randCol = Math.floor(rng() * CANDY_COLORS.length);
     for (let rr = 0; rr < ROWS; rr++)
@@ -2337,21 +2353,31 @@ function launchJellyFish(startC, startR, color, carrySpecial = 'none') {
   });
 }
 
-function launchSnowFairies(startC, startR, color, count = 3) {
-  const iceTargets = [], anyTargets = [];
+function launchSnowFairies(startC, startR, color, count = 4) {
+  // 每次使用雪之妖精額外 +1000 分
+  addScore(1000, startC, startR);
+
+  const iceTargets = [], lockTargets = [], colorTargets = [], anyTargets = [];
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      if (grid[r][c].active && !(r === startR && c === startC)) {
-        if (grid[r][c].ice > 0) iceTargets.push({ r, c });
-        else if (!grid[r][c].cleared) anyTargets.push({ r, c });
-      }
+      const cell = grid[r][c];
+      if (!cell || !cell.active || (r === startR && c === startC)) continue;
+      if (cell.ice > 0) iceTargets.push({ r, c });
+      else if ((cell.lock || 0) > 0) lockTargets.push({ r, c });
+      else if (!cell.cleared && cell.color === targetColorIdx) colorTargets.push({ r, c });
+      else if (!cell.cleared) anyTargets.push({ r, c });
     }
   }
   const chosen = [];
+  // 逐隻遞補優先順序：冰層 -> 糖果鎖鏈 -> 指定目標顏色 -> 其他活躍格
   for (let i = 0; i < count; i++) {
     let target = null;
     if (iceTargets.length > 0) {
       target = iceTargets.splice(Math.floor(Math.random() * iceTargets.length), 1)[0];
+    } else if (lockTargets.length > 0) {
+      target = lockTargets.splice(Math.floor(Math.random() * lockTargets.length), 1)[0];
+    } else if (colorTargets.length > 0) {
+      target = colorTargets.splice(Math.floor(Math.random() * colorTargets.length), 1)[0];
     } else if (anyTargets.length > 0) {
       target = anyTargets.splice(Math.floor(Math.random() * anyTargets.length), 1)[0];
     }
@@ -2364,9 +2390,50 @@ function launchSnowFairies(startC, startR, color, count = 3) {
       sx: startC, sy: startR,
       x: startC, y: startR,
       tx: target.c, ty: target.r,
-      color, carrySpecial: 'none', progress: -idx * 0.14, kind: 'fairy'
+      color, carrySpecial: 'none', progress: -idx * 0.12, kind: 'fairy'
     });
   });
+}
+
+function hasAllFiveSpecials() {
+  let hasStripe = false, hasWrap = false, hasFish = false, hasColor = false, hasFairy = false;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (!cell || !cell.active || cell.cleared) continue;
+      if (cell.special === 'h' || cell.special === 'v') hasStripe = true;
+      else if (cell.special === 'wrap') hasWrap = true;
+      else if (cell.special === 'fish') hasFish = true;
+      else if (cell.special === 'color') hasColor = true;
+      else if (cell.special === 'fairy') hasFairy = true;
+    }
+  }
+  return hasStripe && hasWrap && hasFish && hasColor && hasFairy;
+}
+
+async function checkFiveSpecialBlast() {
+  if (candyBlastRunning || levelCompleted || !hasAllFiveSpecials()) return false;
+  candyBlastRunning = true;
+  setBanner('💥 糖果爆炸！5 種特殊糖果齊聚，即將全屏核爆！');
+  addFloatingText(COLS / 2 - 0.5, ROWS / 2 - 0.5, '💥 糖果爆炸!!', '#ffd43b');
+  playSpecialCreateSound();
+  triggerVibrate([30, 20, 50, 30, 80]);
+  await sleep(500);
+
+  // 炸完後緊接嘅一次下落補充：50% 機率掉指定目標顏色
+  nextDropColorBoost = true;
+  shakeTime = 30;
+  playComboSound(12, true);
+  spawnConfettiBurst(60);
+  addShockwave(COLS / 2 - 0.5, ROWS / 2 - 0.5, 4.5, '#ffd43b');
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].active) await triggerCell(r, c, true);
+    }
+  }
+  launchSnowFairies(Math.floor(COLS / 2), Math.floor(ROWS / 2), targetColorIdx, 4);
+  candyBlastRunning = false;
+  return true;
 }
 
 /* ================= 下落補充與連鎖反應 ================= */
@@ -2393,9 +2460,12 @@ async function settleAndCascade() {
       if (missing > 0) moved = true;
 
       for (let i = 0; i < missing; i++) {
+        const dropColor = (nextDropColorBoost && Math.random() < 0.50)
+          ? targetColorIdx
+          : Math.floor(rng() * CANDY_COLORS.length);
         const dropItem = {
           active: true,
-          color: Math.floor(rng() * CANDY_COLORS.length),
+          color: dropColor,
           special: 'none',
           ice: 0,
           x: c,
@@ -2407,6 +2477,12 @@ async function settleAndCascade() {
         };
         if (Math.random() < 0.001) {
           dropItem.special = 'fairy';
+        } else if (stepsLeft <= 0) {
+          // 0 步狂熱模式：所有非 fairy 特殊糖果合共 30% 機率出現
+          if (Math.random() < 0.30) {
+            const naturalSpecials = ['h', 'v', 'wrap', 'fish', 'color'];
+            dropItem.special = naturalSpecials[Math.floor(Math.random() * naturalSpecials.length)];
+          }
         } else {
           const naturalSpecials = ['h', 'v', 'wrap', 'fish', 'color'];
           for (const spType of naturalSpecials) {
@@ -2430,6 +2506,10 @@ async function settleAndCascade() {
         item.cleared = false;
         grid[targetR][c] = item;
       }
+    }
+
+    if (nextDropColorBoost && newDrops.length > 0) {
+      nextDropColorBoost = false;
     }
 
     // 已啟動嘅開局道具：每回合各 10% 機率喺新跌落糖果隨機生成 1 粒
@@ -2483,6 +2563,12 @@ async function settleAndCascade() {
     } else {
       break;
     }
+  }
+
+  const didCandyBlast = await checkFiveSpecialBlast();
+  if (didCandyBlast) {
+    await settleAndCascade();
+    return;
   }
 
   if (!hasPossibleMove()) {
@@ -3321,6 +3407,13 @@ function renderLoop(now = 0) {
           addShockwave(f.tx, f.ty, 1.35, '#a8f0ff');
           playUnlockSound(true);
           addFloatingText(f.tx, f.ty, '❄️ 破冰!', '#e0f7ff');
+        } else if (f.kind === 'fairy' && (tCell.lock || 0) > 0) {
+          tCell.lock--;
+          addScore(120, f.tx, f.ty);
+          spawnParticles(f.tx, f.ty, '#ffd43b', 14);
+          addShockwave(f.tx, f.ty, 1.2, '#ffb703');
+          playUnlockSound(tCell.lock === 0);
+          addFloatingText(f.tx, f.ty, tCell.lock === 0 ? '🔓 解鎖!' : '⛓️ -1', '#fff3b0');
         } else {
           if (f.carrySpecial !== 'none' && tCell.special === 'none') tCell.special = f.carrySpecial;
           triggerCell(f.ty, f.tx, true);
