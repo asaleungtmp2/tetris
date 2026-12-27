@@ -1167,14 +1167,14 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = 
   document.documentElement.style.setProperty('--bg2', st.bg2);
   playStyleBgm(levelStyle);
 
-  maxSteps = Math.max(15, 24 - Math.floor(levelNum / 8));
-  stepsLeft = maxSteps;
   targetScore = 1200 + (levelNum - 1) * 150;
   // 炸顏色目標：上限 關數 + 5（終極 MAX 400），平均約一半，只有 30% 機率大過 (關數 + 5) / 2
   targetColorIdx = Math.floor(rng() * CANDY_COLORS.length);
   const maxColorGoal = Math.min(400, levelNum + 5);
   const halfGoal = maxColorGoal / 2;
+  let isHardColorGoal = false;
   if (rng() < 0.30 && Math.floor(halfGoal) < maxColorGoal) {
+    isHardColorGoal = true;
     const lo = Math.floor(halfGoal) + 1;
     targetColorCount = lo + Math.floor(rng() * (maxColorGoal - lo + 1));
   } else {
@@ -1182,6 +1182,12 @@ function startLevel(lvl, overrideSeed = null, overrideStyle = null, dailyMode = 
     const lo = Math.min(hi, Math.max(3, Math.floor(halfGoal * 0.5)));
     targetColorCount = lo + Math.floor(rng() * (hi - lo + 1));
   }
+  // 新步數公式：Base 24 + 每 20 關 +1（上限 34）+ 每關 RANDOM 0~5 步；若中 30% 高目標色則 × 1.5
+  const baseSteps = Math.min(34, 24 + Math.floor(levelNum / 20));
+  const randomExtraSteps = Math.floor(rng() * 6); // 0 ~ 5
+  maxSteps = baseSteps + randomExtraSteps;
+  if (isHardColorGoal) maxSteps = Math.round(maxSteps * 1.5);
+  stepsLeft = maxSteps;
   targetColorCleared = 0;
   nextDropColorBoost = false;
   candyBlastRunning = false;
